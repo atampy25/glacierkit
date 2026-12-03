@@ -703,12 +703,7 @@ pub struct ProjectOverlay {
 
 impl ProjectOverlay {
 	fn deployed_state(&self, id: RuntimeID) -> Option<&simple_mod_framework::state::ResourceState> {
-		let specifier = self.deploy.resource_specifiers.get(&id)?;
-		self.deploy
-			.resource_states
-			.get(specifier)?
-			.back()
-			.map(|(_, state)| state)
+		self.deploy.resource_states.get(&id)?.back().map(|(_, state)| state)
 	}
 
 	fn deployed_meta(&self, id: RuntimeID) -> Option<ExtendedResourceMetadata> {
@@ -751,7 +746,7 @@ impl GameFiles for ProjectOverlay {
 	}
 
 	fn resource_exists(&self, resource: RuntimeID) -> bool {
-		self.deploy.resource_specifiers.contains_key(&resource) || self.game.resource_exists(resource)
+		self.deploy.resource_states.contains_key(&resource) || self.game.resource_exists(resource)
 	}
 
 	fn resource_type(&self, resource: RuntimeID) -> Option<ResourceType> {
@@ -761,8 +756,10 @@ impl GameFiles for ProjectOverlay {
 	}
 
 	fn all_resources(&self) -> impl Iterator<Item = RuntimeID> + Send + Sync {
-		let deployed = self.deploy.resource_specifiers.keys().copied().collect::<Vec<_>>();
-		self.game.all_resources().chain(deployed).unique()
+		self.game
+			.all_resources()
+			.chain(self.deploy.resource_states.keys().copied())
+			.unique()
 	}
 
 	fn resource_reverse_references(&self, resource: RuntimeID) -> Option<&Vec<RuntimeID>> {
@@ -777,10 +774,8 @@ impl GameFiles for ProjectOverlay {
 					}
 				}
 
-				for (id, specifier) in &self.deploy.resource_specifiers {
-					let Some((_, state)) = self.deploy.resource_states.get(specifier).and_then(|x| x.back()) else {
-						continue;
-					};
+				for (id, states) in &self.deploy.resource_states {
+					let state = &states.back().unwrap().1;
 
 					let old_refs = self
 						.game
@@ -794,6 +789,7 @@ impl GameFiles for ProjectOverlay {
 								.collect::<Vec<_>>()
 						})
 						.unwrap_or_default();
+
 					let new_refs = state.metadata.references.iter().map(|r| r.resource).collect::<Vec<_>>();
 
 					for old_ref in &old_refs {
@@ -857,14 +853,7 @@ impl GameFiles for ProjectOverlay {
 			Ok((
 				state.metadata.resource_type,
 				state.data.len() as u32,
-				self.deploy
-					.resource_specifiers
-					.get(&resource)
-					.unwrap()
-					.partition
-					.0
-					.to_owned()
-					.into(),
+				"SMF".into(),
 				state.metadata.references.to_owned()
 			))
 		} else {

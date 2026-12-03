@@ -465,12 +465,8 @@ pub async fn open_file(app: &AppHandle, path: impl AsRef<Path>) -> Result<()> {
 							&& let Ok(relative_file) = path.relative_to(&project.path)
 							&& let Some(deploy_result) = project.deploy.result.read().as_ref()
 						{
-							if let Some(temp_states) = deploy_result
-								.resource_states
-								.iter()
-								.filter(|(r, _)| r.id == patch.factory)
-								.map(|(_, states)| states)
-								.find(|states| {
+							if let Some(temp_states) =
+								deploy_result.resource_states.get(&patch.factory).filter(|states| {
 									states.iter().any(|(attribution, _)| {
 										attribution.as_ref().is_some_and(|attribution| {
 											attribution.source == relative_file
@@ -478,12 +474,8 @@ pub async fn open_file(app: &AppHandle, path: impl AsRef<Path>) -> Result<()> {
 										})
 									})
 								})
-								&& let Some(tblu_states) = deploy_result
-									.resource_states
-									.iter()
-									.filter(|(r, _)| r.id == patch.blueprint)
-									.map(|(_, states)| states)
-									.find(|states| {
+								&& let Some(tblu_states) =
+									deploy_result.resource_states.get(&patch.blueprint).filter(|states| {
 										states.iter().any(|(attribution, _)| {
 											attribution.as_ref().is_some_and(|attribution| {
 												attribution.source == relative_file
@@ -1357,9 +1349,9 @@ pub async fn initialise_app(app: &AppHandle) -> Result<()> {
 		"App initialised",
 		Some(serde_json::json!({
 			"game_installs": app_state.game_installs.len(),
-			"extract_modded_files": app_settings.settings().extract_modded_files,
 			"colourblind_mode": app_settings.settings().colourblind_mode,
 			"editor_connection": app_settings.settings().editor_connection,
+			"smf_integration": app_settings.settings().smf_integration,
 			"selected_install": selected_install_info
 		}))
 	)

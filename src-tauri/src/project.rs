@@ -5,15 +5,14 @@ use std::{
 	sync::Arc
 };
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use arc_swap::ArcSwap;
-use eyre::{OptionExt, WrapErr};
+use eyre::OptionExt;
 use futures::{StreamExt, stream::FuturesUnordered};
 use glacier_commons::metadata::RuntimeID;
 use indexmap::IndexMap;
 use itertools::Itertools;
 use parking_lot::{Mutex, RwLock};
-use rayon::prelude::{IntoParallelIterator, ParallelIterator};
 use relative_path::{PathExt, RelativePath, RelativePathBuf};
 use serde::{Deserialize, Serialize};
 use simple_mod_framework::{
@@ -22,7 +21,7 @@ use simple_mod_framework::{
 	state::{DeployContext, ResourceStates, State}
 };
 use simple_mod_framework_core::{
-	game::{GameContext, NominalPartition, ResourceSpecifier},
+	game::GameContext,
 	world::{Diagnostics, Mods, Output, Progress}
 };
 use specta::Type;
@@ -85,6 +84,15 @@ impl Project {
 			deploy: Default::default()
 		}
 	}
+
+	#[try_fn]
+	pub fn save(&self) -> Result<()> {
+		fs::write(
+			self.path.join("project.json"),
+			serde_json::to_vec(&*self.settings.load()).context("Couldn't serialize project settings")?
+		)
+		.context("Couldn't write project.json")?;
+	}
 }
 
 pub struct Deploy {
@@ -104,20 +112,11 @@ impl Default for Deploy {
 }
 
 pub struct SMFResult {
-	pub resource_states: HashMap<ResourceSpecifier, ResourceStates>,
-	pub resource_specifiers: HashMap<glacier_commons::metadata::RuntimeID, ResourceSpecifier>,
-	pub entity_cache: crate::PapayaMap<
-		glacier_commons::metadata::RuntimeID,
-		Arc<quickentity_rs::entity::Entity>,
-		identity_hash::BuildIdentityHasher<u64>
-	>,
-	pub reverse_references: std::sync::OnceLock<
-		HashMap<
-			glacier_commons::metadata::RuntimeID,
-			Vec<glacier_commons::metadata::RuntimeID>,
-			identity_hash::BuildIdentityHasher<u64>
-		>
-	>,
+	pub resource_states: HashMap<RuntimeID, ResourceStates>,
+	pub entity_cache:
+		crate::PapayaMap<RuntimeID, Arc<quickentity_rs::entity::Entity>, identity_hash::BuildIdentityHasher<u64>>,
+	pub reverse_references:
+		std::sync::OnceLock<HashMap<RuntimeID, Vec<RuntimeID>, identity_hash::BuildIdentityHasher<u64>>>,
 	pub repository: std::sync::OnceLock<Option<Vec<crate::ores_repo::RepositoryItem>>>
 }
 
@@ -138,6 +137,8 @@ impl ProjectWorld {
 		additional_mods: &[PathBuf],
 		file_diagnostics: Arc<Mutex<Vec<(PathBuf, FileDiagnostic)>>>
 	) -> Result<Self, eyre::Report> {
+		use eyre::WrapErr;
+
 		let mut mods = HashMap::new();
 		let mut mod_order = Vec::new();
 
@@ -236,6 +237,7 @@ impl ProjectWorld {
 }
 
 impl Diagnostics for ProjectWorld {
+	#[try_fn]
 	fn emit_diagnostic(&self, diagnostic: simple_mod_framework::diagnostics::Diagnostic) -> Result<(), eyre::Report> {
 		if let simple_mod_framework::diagnostics::DiagnosticTarget::Operation { mod_id, source, .. } =
 			&diagnostic.target
@@ -248,9 +250,9 @@ impl Diagnostics for ProjectWorld {
 					message: diagnostic.kind.to_string()
 				}
 			));
+		} else {
+			self.diagnostics.emit_diagnostic(diagnostic)?
 		}
-
-		self.diagnostics.emit_diagnostic(diagnostic)
 	}
 }
 
@@ -284,46 +286,25 @@ impl Mods for ProjectWorld {
 		&self,
 		id: &simple_mod_framework_types::ModID,
 		content_folder: &RelativePath
-	) -> eyre::Result<Vec<(simple_mod_framework_core::game::NominalPartition, Vec<RelativePathBuf>)>> {
+	) -> eyre::Result<Vec<RelativePathBuf>> {
+		use eyre::WrapErr;
+
 		let mod_path = self.get_mod_root(id).ok_or_eyre("No such mod")?;
 
-		let mut partition_folders = content_folder
-			.to_logical_path(&mod_path)
-			.read_dir()
-			.wrap_err("Couldn't read content folder entries")?
-			.collect::<Result<Vec<_>, _>>()?;
+		walkdir::WalkDir::new(content_folder.to_logical_path(&mod_path))
+			.sort_by_file_name()
+			.into_iter()
+			.map(|entry| {
+				let entry = entry.wrap_err("Error reading partition folder")?;
 
-		partition_folders.sort_by_key(|x| x.file_name());
-
-		partition_folders
-			.into_par_iter()
-			.map(|partition_folder| {
-				if partition_folder.file_type()?.is_dir() {
-					let partition_folder_name = partition_folder.file_name();
-					let partition_folder_name = partition_folder_name.to_str().expect("Non UTF-8 file name");
-
-					Ok((
-						NominalPartition(partition_folder_name.into()),
-						walkdir::WalkDir::new(partition_folder.path())
-							.sort_by_file_name()
-							.into_iter()
-							.map(|entry| {
-								let entry = entry.wrap_err("Error reading partition folder")?;
-
-								if entry.file_type().is_file() && entry.path().extension().is_some() {
-									Ok(Some(entry.path().relative_to(&mod_path)?))
-								} else {
-									Ok(None)
-								}
-							})
-							.flatten_ok()
-							.collect::<eyre::Result<Vec<_>>>()?
-					))
+				if entry.file_type().is_file() && entry.path().extension().is_some() {
+					Ok(Some(entry.path().relative_to(&mod_path)?))
 				} else {
-					eyre::bail!("Content folders should contain partition folders, not files");
+					Ok(None)
 				}
 			})
-			.collect()
+			.flatten_ok()
+			.collect::<eyre::Result<Vec<_>>>()
 	}
 
 	#[try_fn]
@@ -332,6 +313,8 @@ impl Mods for ProjectWorld {
 		id: &simple_mod_framework_types::ModID,
 		blob_folder: &RelativePath
 	) -> eyre::Result<Vec<(String, RelativePathBuf)>> {
+		use eyre::WrapErr;
+
 		let mod_path = self.get_mod_root(id).ok_or_eyre("No such mod")?;
 		let blob_folder = blob_folder.to_logical_path(&mod_path);
 
@@ -410,6 +393,8 @@ impl Project {
 		localisation_hash_list: Arc<tonytools::hashlist::HashList>,
 		game: Arc<GameContext>
 	) -> Result<(), eyre::Report> {
+		use eyre::WrapErr;
+
 		let _guard = self.deploy.sync.write().await;
 		self.deploy.file_diagnostics.lock().clear();
 
@@ -548,36 +533,36 @@ impl Project {
 		for (id, states) in &state.deployment.resource_states {
 			let mut states = std::mem::take(&mut *states.lock().await);
 			states.shrink_to_fit();
-			resource_states.insert(id.to_owned(), states);
+			resource_states.insert(*id, states);
 		}
 
 		log::debug!("SMF deployment complete with {} resources", resource_states.len());
 
-		let resource_specifiers = resource_states
-			.keys()
-			.sorted_by_cached_key(|specifier| {
-				game.game_files
-					.partitions
-					.iter()
-					.map(|p| p.partition_info())
-					.position(|p| p.name.as_ref().is_some_and(|x| *x == specifier.partition.0))
-					.unwrap_or(usize::MAX)
-			})
-			.map(|specifier| (specifier.id, specifier.to_owned()))
-			.collect();
-
 		self.deploy.result.write().replace(Arc::new(SMFResult {
 			resource_states,
-			resource_specifiers,
 			entity_cache: Default::default(),
 			reverse_references: Default::default(),
 			repository: Default::default()
 		}));
 
+		let diagnostics = world.collected_file_diagnostics();
+
+		if !diagnostics.is_empty() {
+			send_notification(
+				app,
+				Notification {
+					kind: NotificationKind::Warning,
+					title: "Potential issues found".into(),
+					subtitle: "Some files have warnings or errors. Check the file browser for details.".into()
+				}
+			)
+			.map_err(|e| eyre::eyre!("{e:?}"))?;
+		}
+
 		send_request(
 			app,
 			Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetFileDiagnostics {
-				diagnostics: world.collected_file_diagnostics()
+				diagnostics
 			}))
 		)
 		.map_err(|e| eyre::eyre!("{e:?}"))?;
@@ -595,8 +580,7 @@ impl Project {
 		let deploy = self.deploy.result.read();
 		let deploy = deploy.as_ref()?;
 
-		let specifier = deploy.resource_specifiers.get(&resource)?;
-		let states = deploy.resource_states.get(specifier)?;
+		let states = deploy.resource_states.get(&resource)?;
 
 		let mut mod_roots: HashMap<simple_mod_framework_types::ModID, PathBuf> = HashMap::default();
 		if let Ok(manifest) = fs::read(self.path.join("manifest.json"))

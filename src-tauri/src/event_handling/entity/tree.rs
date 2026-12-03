@@ -2215,7 +2215,7 @@ pub async fn add_project_file_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 					resource: factory,
 					flags: Default::default()
 				},
-				blueprint: blueprint,
+				blueprint,
 				..Default::default()
 			};
 

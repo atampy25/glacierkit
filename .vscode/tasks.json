@@ -10,6 +10,16 @@
 			// ideally you should also configure a `problemMatcher`
 			// see https://code.visualstudio.com/docs/editor/tasks#_can-a-background-task-be-used-as-a-prelaunchtask-in-launchjson
 			"isBackground": true,
+			"problemMatcher": {
+				"pattern": {
+					"regexp": "^$"
+				},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "VITE v.* ready in",
+					"endsPattern": "Local:.*http"
+				}
+			},
 			// change this to your `beforeDevCommand`:
 			"command": "yarn",
 			"args": ["dev"]
@@ -20,6 +30,16 @@
 			// change this to your `beforeBuildCommand`:
 			"command": "yarn",
 			"args": ["build"]
+		},
+		{
+			"label": "tauri:build-debug",
+			"type": "shell",
+			"command": "cargo",
+			"args": ["build", "--manifest-path=./src-tauri/Cargo.toml", "--no-default-features"]
+		},
+		{
+			"label": "build-dev",
+			"dependsOn": ["tauri:build-debug", "ui:dev"]
 		}
 	]
 }

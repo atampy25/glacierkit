@@ -1649,7 +1649,7 @@ pub fn extract_file(
 						}
 					}
 
-					process(&*game, &mut scenes, id)?;
+					process(game, &mut scenes, id)?;
 
 					parse_scene_to_glb(game, &scenes.into_iter().collect_vec(), LodLevel::LEVEL8, false)?
 				}
@@ -2068,7 +2068,7 @@ pub async fn handle_resource_overview_event(app: &AppHandle, id: Uuid, event: Re
 									}
 								}
 
-								process(&*game, &mut scenes, hash)?;
+								process(game, &mut scenes, hash)?;
 
 								parse_scene_to_glb(game, &scenes.into_iter().collect_vec(), LodLevel::LEVEL7, true)
 							} {

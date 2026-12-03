@@ -15,7 +15,6 @@
 		switch (request.type) {
 			case "initialise":
 				gameInstalls = request.data.gameInstalls
-				extractModdedFiles = request.data.settings.extractModdedFiles
 				colourblind = request.data.settings.colourblindMode
 				editorConnectionEnabled = request.data.settings.editorConnection
 				smfIntegration = request.data.settings.smfIntegration
@@ -46,24 +45,6 @@
 			}
 		})
 	})
-
-	async function changeExtractModdedFiles({ target }: { target: EventTarget | null }) {
-		if (target) {
-			const _target = target as HTMLInputElement
-
-			extractModdedFiles = _target.checked
-			await event({
-				type: "tool",
-				data: {
-					type: "settings",
-					data: {
-						type: "changeExtractModdedFiles",
-						data: { value: _target.checked }
-					}
-				}
-			})
-		}
-	}
 
 	async function changeColourblind({ target }: { target: EventTarget | null }) {
 		if (target) {
@@ -119,7 +100,6 @@
 		}
 	}
 
-	let extractModdedFiles = false
 	let colourblind = false
 	let editorConnectionEnabled = true
 	let smfIntegration = true
@@ -144,16 +124,6 @@
 	use:help={{ title: "Settings", description: "This panel lets you modify GlacierKit's settings. Some settings are GlacierKit-wide, while others are project-specific." }}
 >
 	<h4>GlacierKit settings</h4>
-	<div class="flex items-center gap-2">
-		<div class="flex-shrink">
-			<Checkbox checked={extractModdedFiles} on:change={changeExtractModdedFiles} labelText="Allow extracting modded files" />
-		</div>
-		<TooltipIcon icon={Information}>
-			<span slot="tooltipText" style="font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.5rem">
-				GlacierKit usually ignores modded copies of files (files past chunk0patch9) when reading game files.
-			</span>
-		</TooltipIcon>
-	</div>
 	<div class="flex items-center gap-2">
 		<div class="flex-shrink">
 			<Checkbox checked={colourblind} on:change={changeColourblind} labelText="Use non-colour contrast" />

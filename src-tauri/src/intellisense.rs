@@ -340,8 +340,6 @@ impl Intellisense {
 	}
 
 	/// Get the names, default values and post-init status of all properties of a given sub-entity.
-	///
-	/// May deadlock if a reference is already held on `cached_entities` by the same thread.
 	#[try_fn]
 	#[context("Couldn't get properties for sub-entity {} in {}", sub_entity, entity.factory)]
 	pub fn get_properties(
@@ -737,8 +735,6 @@ impl Intellisense {
 	}
 
 	/// Get the default value and post-init status of a single property of a given sub-entity, by its name.
-	///
-	/// May deadlock if a reference is already held on `cached_entities` by the same thread.
 	#[try_fn]
 	#[context("Couldn't get property {} of sub-entity {} in {}", property_to_find, sub_entity, entity.factory)]
 	pub fn get_specific_property(

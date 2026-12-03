@@ -1843,12 +1843,6 @@ export type SettingsEvent =
 			}
 	  }
 	| {
-			type: "changeExtractModdedFiles"
-			data: {
-				value: boolean
-			}
-	  }
-	| {
 			type: "changeColourblindMode"
 			data: {
 				value: boolean
@@ -1877,7 +1871,6 @@ export type SettingsInner = {
 	gamePath: string | null
 	customGamePaths: string[]
 	additionalMods: string[]
-	extractModdedFiles: boolean
 	colourblindMode: boolean
 	editorConnection: boolean
 	smfIntegration: boolean

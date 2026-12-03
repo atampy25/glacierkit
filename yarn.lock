@@ -875,13 +875,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tauri-apps/api@npm:2.12.5":
-  version: 2.12.5
-  resolution: "@tauri-apps/api@npm:2.12.5"
-  checksum: fa35056017c27d1812b246590f09a81b0dde097aa4062c5978f44bcce82363e9e4b7b35c18524d29d96ab63f87a77504d1ef1b851ed7ffd3241bfff27686c1c7
-  languageName: node
-  linkType: hard
-
 "@tauri-apps/api@npm:^1.0.0":
   version: 1.5.3
   resolution: "@tauri-apps/api@npm:1.5.3"
@@ -893,6 +886,13 @@ __metadata:
   version: 2.12.1
   resolution: "@tauri-apps/api@npm:2.12.1"
   checksum: 03efa7deb1517e9310367be22b6d980f7bb8e96677d97af868288c322da2e5dc87153e31ef9d585a374b7f6eee584a2dd761328250dd3007d0bbffb8eb597e79
+  languageName: node
+  linkType: hard
+
+"@tauri-apps/api@npm:^2.13.0":
+  version: 2.13.0
+  resolution: "@tauri-apps/api@npm:2.13.0"
+  checksum: b2ce957e5b69a7a1731cab7f0324107a1316352a8e120d1032016e87036ef4da3f7ced0eeb4c18d28b38b2100881494c89676159beba85210d445bf354ef2ad3
   languageName: node
   linkType: hard
 
@@ -1033,21 +1033,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tauri-apps/plugin-dialog@npm:^2.8.4":
-  version: 2.8.4
-  resolution: "@tauri-apps/plugin-dialog@npm:2.8.4"
+"@tauri-apps/plugin-dialog@npm:^2.9.0":
+  version: 2.9.0
+  resolution: "@tauri-apps/plugin-dialog@npm:2.9.0"
   dependencies:
-    "@tauri-apps/api": "npm:^2.12.0"
-  checksum: 45210576621c0d0c592cd1e0d00b045f267ff5bd5f3263816f069f3ba78d8851efb36b71990180a5b6d0baf92e70df96e5af474a1c02552244cd7f1891de3bd3
+    "@tauri-apps/api": "npm:^2.13.0"
+  checksum: 772f0a709eacc8eea3e3ff3fdfd3fa7171571a01202367d1bef0701d3960af236cd6150183857a5b8d3b3ede8751dd0afc75ed497e2c1b85e00653f9c7f2fc67
   languageName: node
   linkType: hard
 
-"@tauri-apps/plugin-fs@npm:^2.7.1":
-  version: 2.7.1
-  resolution: "@tauri-apps/plugin-fs@npm:2.7.1"
+"@tauri-apps/plugin-fs@npm:^2.8.0":
+  version: 2.8.0
+  resolution: "@tauri-apps/plugin-fs@npm:2.8.0"
   dependencies:
-    "@tauri-apps/api": "npm:^2.12.0"
-  checksum: c788cec6369552e4d23053bc20c7c06532dbec6253098c55755e55456fc35e5dc6bf74c628a87901dfb05857cf9f89bea05da32d50093ec09c17d1fc781322be
+    "@tauri-apps/api": "npm:^2.13.0"
+  checksum: fd0aeb97e726792e962dc688b968d5e437752e921077d9e5fda29dd5f6436c0b114497c96f76f83eff88d934a63cab00dd62ee266d293456306feff4ac629afe
   languageName: node
   linkType: hard
 
@@ -1060,12 +1060,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tauri-apps/plugin-http@npm:^2.9.0":
-  version: 2.9.0
-  resolution: "@tauri-apps/plugin-http@npm:2.9.0"
+"@tauri-apps/plugin-http@npm:^2.10.0":
+  version: 2.10.0
+  resolution: "@tauri-apps/plugin-http@npm:2.10.0"
   dependencies:
-    "@tauri-apps/api": "npm:^2.12.0"
-  checksum: 1da2f2ec4602c071b18d3609b8963cdbfa34c3d4b6f1633501f51f9450fb4539871536f6af31022436488794899522970b570922cc6cd8bf2a8165b5801abd5a
+    "@tauri-apps/api": "npm:^2.13.0"
+  checksum: c19e2e886ff44958d81db201f0e8938a2b8f10c8c5aa2086edb7ed81faed9bae3e87c3ca4e03e79763c217ce228f4b4a7abe9f0c9644283f0c39209c5978f9c4
   languageName: node
   linkType: hard
 
@@ -3141,13 +3141,13 @@ __metadata:
     "@sveltejs/adapter-static": "npm:^3.0.10"
     "@sveltejs/kit": "npm:^2.59.1"
     "@sveltejs/vite-plugin-svelte": "npm:^7.1.2"
-    "@tauri-apps/api": "npm:2.12.5"
+    "@tauri-apps/api": "npm:^2.13.0"
     "@tauri-apps/cli": "npm:^2.12.6"
     "@tauri-apps/plugin-clipboard-manager": "npm:^2.5.0"
-    "@tauri-apps/plugin-dialog": "npm:^2.8.4"
-    "@tauri-apps/plugin-fs": "npm:^2.7.1"
+    "@tauri-apps/plugin-dialog": "npm:^2.9.0"
+    "@tauri-apps/plugin-fs": "npm:^2.8.0"
     "@tauri-apps/plugin-global-shortcut": "npm:~2"
-    "@tauri-apps/plugin-http": "npm:^2.9.0"
+    "@tauri-apps/plugin-http": "npm:^2.10.0"
     "@tauri-apps/plugin-notification": "npm:~2"
     "@tauri-apps/plugin-os": "npm:^2.4.0"
     "@tauri-apps/plugin-process": "npm:^2.4.0"

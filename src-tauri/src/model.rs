@@ -51,7 +51,6 @@ pub struct SettingsInner {
 	pub game_path: Option<PathBuf>,
 	pub custom_game_paths: Vec<PathBuf>,
 	pub additional_mods: Vec<PathBuf>,
-	pub extract_modded_files: bool,
 	pub colourblind_mode: bool,
 	pub editor_connection: bool,
 	pub smf_integration: bool,
@@ -64,7 +63,6 @@ impl Default for SettingsInner {
 			game_path: None,
 			custom_game_paths: vec![],
 			additional_mods: vec![],
-			extract_modded_files: false,
 			colourblind_mode: false,
 			editor_connection: true,
 			smf_integration: true,
@@ -153,7 +151,6 @@ impl AppSettings {
 
 	impl_set!(set_custom_game_paths, custom_game_paths, Vec<PathBuf>);
 	impl_set!(set_additional_mods, additional_mods, Vec<PathBuf>);
-	impl_set!(set_extract_modded_files, extract_modded_files, bool);
 	impl_set!(set_colourblind_mode, colourblind_mode, bool);
 	impl_set!(set_editor_connection, editor_connection, bool);
 	impl_set!(set_smf_integration, smf_integration, bool);
@@ -689,7 +686,6 @@ nesting::nest! {
 				RemoveCustomGamePath { path: PathBuf },
 				AddAdditionalMod { path: PathBuf },
 				RemoveAdditionalMod { path: PathBuf },
-				ChangeExtractModdedFiles { value: bool },
 				ChangeColourblindMode { value: bool },
 				ChangeEditorConnection { value: bool },
 				ChangeSMFIntegration { value: bool },
@@ -1293,6 +1289,7 @@ nesting::nest! {
 							#[specta(type = std::collections::HashMap<EntityID, String>)]
 							entity_names: HashMap<EntityID, EcoString>,
 
+							#[debug(skip)]
 							reverse_refs: Vec<ReverseReference>
 						},
 

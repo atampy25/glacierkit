@@ -471,30 +471,20 @@ pub async fn patch_this_entity(app: &AppHandle, path: &Path) -> Result<()> {
 				&& let Some(project) = app_state.project.load().as_ref()
 				&& let Ok(relative_file) = path.relative_to(&project.path)
 				&& let Some(deploy_result) = project.deploy.result.read().as_ref()
-				&& let Some((_, temp_state)) = deploy_result
-					.resource_states
-					.iter()
-					.filter(|(r, _)| r.id == patch.factory)
-					.map(|(_, states)| states)
-					.find_map(|states| {
-						states.iter().find(|(attribution, _)| {
-							attribution.as_ref().is_some_and(|attribution| {
-								attribution.source == relative_file && attribution.script_identifier.is_none()
-							})
+				&& let Some((_, temp_state)) = deploy_result.resource_states.get(&patch.factory).and_then(|states| {
+					states.iter().find(|(attribution, _)| {
+						attribution.as_ref().is_some_and(|attribution| {
+							attribution.source == relative_file && attribution.script_identifier.is_none()
 						})
 					})
-				&& let Some((_, tblu_state)) = deploy_result
-					.resource_states
-					.iter()
-					.filter(|(r, _)| r.id == patch.blueprint)
-					.map(|(_, states)| states)
-					.find_map(|states| {
-						states.iter().find(|(attribution, _)| {
-							attribution.as_ref().is_some_and(|attribution| {
-								attribution.source == relative_file && attribution.script_identifier.is_none()
-							})
+				})
+				&& let Some((_, tblu_state)) = deploy_result.resource_states.get(&patch.blueprint).and_then(|states| {
+					states.iter().find(|(attribution, _)| {
+						attribution.as_ref().is_some_and(|attribution| {
+							attribution.source == relative_file && attribution.script_identifier.is_none()
 						})
-					}) {
+					})
+				}) {
 				macro_rules! impl_game {
 					($ty:ty) => {{
 						let factory = glacier_bin1::deserialize::<$ty>(&temp_state.data)?;
@@ -563,7 +553,7 @@ pub async fn patch_this_entity(app: &AppHandle, path: &Path) -> Result<()> {
 		Request::Tab(TabRequest {
 			tab: id,
 			data: TabRequestData::Create {
-				name: name.into(),
+				name,
 				editor_type: EditorType::QNPatch
 			}
 		})
@@ -1658,10 +1648,6 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 				}
 			}
 
-			SettingsEvent::ChangeExtractModdedFiles { value } => {
-				app_settings.set_extract_modded_files(value)?;
-			}
-
 			SettingsEvent::ChangeColourblindMode { value } => {
 				app_settings.set_colourblind_mode(value)?;
 			}
@@ -1681,6 +1667,7 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 			SettingsEvent::ChangeProjectSettings { settings } => {
 				if let Some(project) = app_state.project.load().as_ref() {
 					project.settings.store(settings.into());
+					project.save()?;
 					project.background_deploy(app);
 				}
 			}

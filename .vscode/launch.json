@@ -7,7 +7,7 @@
 		{
 			"type": "lldb",
 			"request": "launch",
-			"name": "Tauri Development Debug",
+			"name": "Tauri (LLDB)",
 			"cargo": {
 				"args": ["build", "--manifest-path=./src-tauri/Cargo.toml", "--no-default-features"]
 			},
@@ -16,15 +16,12 @@
 			"preLaunchTask": "ui:dev"
 		},
 		{
-			"type": "lldb",
+			"type": "bugstalker",
 			"request": "launch",
-			"name": "Tauri Production Debug",
-			"cargo": {
-				"args": ["build", "--release", "--manifest-path=./src-tauri/Cargo.toml"]
-			},
-			"cwd": "src-tauri",
-			// task for the `beforeBuildCommand` if used, must be configured in `.vscode/tasks.json`
-			"preLaunchTask": "ui:build"
+			"name": "Tauri (BugStalker)",
+			"program": "${workspaceFolder}/src-tauri/target/debug/app",
+			// task for the `beforeDevCommand` if used, must be configured in `.vscode/tasks.json`
+			"preLaunchTask": "build-dev"
 		}
 	]
 }
