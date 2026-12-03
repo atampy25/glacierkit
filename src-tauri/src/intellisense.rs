@@ -749,8 +749,7 @@ impl Intellisense {
 		if let Some(aliases) = targeted.property_aliases.get(property_to_find) {
 			for alias in aliases {
 				// Avoids issues from an entity having a property alias to itself
-				if alias.original_entity != sub_entity
-					&& property_to_find == alias.original_property
+				if !(alias.original_entity == sub_entity && property_to_find == alias.original_property)
 					&& let Some(data) =
 						self.get_specific_property(game, entity, alias.original_entity, &alias.original_property)?
 				{
