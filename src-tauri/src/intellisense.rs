@@ -689,7 +689,48 @@ impl Intellisense {
 											found.push((prop_name, default_val, false));
 										}
 
-										// TODO: Scene references
+										let aibb_data = game
+											.extract_latest_resource(
+												game.extract_latest_metadata(factory)?
+													.core_info
+													.references
+													.into_iter()
+													.find(|x| {
+														game.resource_type(x.resource).is_some_and(|ty| ty == "AIBB")
+													})
+													.context("No blueprint dependency on AIBX")?
+													.resource
+											)?
+											.1;
+
+										macro_rules! generate {
+											($game:ident) => {{
+												for scene_ref in glacier_bin1::deserialize::<
+													glacier_bin1::game::$game::SBehaviorTreeInfo
+												>(&aibb_data)?
+												.references
+												{
+													found.push((
+														eco_format!("ref_{}", scene_ref.name),
+														if scene_ref.list {
+															Variant::Array("SEntityTemplateReference".into(), vec![])
+														} else {
+															Variant::Ref(None)
+														},
+														true
+													));
+												}
+											}};
+										}
+
+										match game.version() {
+											GlacierGame::H1 => generate!(h1),
+											GlacierGame::H2 => generate!(h2),
+											GlacierGame::H3 => generate!(h3),
+											GlacierGame::FL => {
+												// FL does not use behaviour trees
+											}
+										}
 									}
 
 									"WSGT" => {
@@ -1040,6 +1081,48 @@ impl Intellisense {
 								return Ok(Some((default_val, false)));
 							}
 						}
+
+						let aibb_data = game
+							.extract_latest_resource(
+								game.extract_latest_metadata(factory)?
+									.core_info
+									.references
+									.into_iter()
+									.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "AIBB"))
+									.context("No blueprint dependency on AIBX")?
+									.resource
+							)?
+							.1;
+
+						macro_rules! generate {
+							($game:ident) => {{
+								for scene_ref in glacier_bin1::deserialize::<
+									glacier_bin1::game::$game::SBehaviorTreeInfo
+								>(&aibb_data)?
+								.references
+								{
+									if eco_format!("ref_{}", scene_ref.name) == property_to_find {
+										return Ok(Some((
+											if scene_ref.list {
+												Variant::Array("SEntityTemplateReference".into(), vec![])
+											} else {
+												Variant::Ref(None)
+											},
+											true
+										)));
+									}
+								}
+							}};
+						}
+
+						match game.version() {
+							GlacierGame::H1 => generate!(h1),
+							GlacierGame::H2 => generate!(h2),
+							GlacierGame::H3 => generate!(h3),
+							GlacierGame::FL => {
+								// FL does not use behaviour trees
+							}
+						}
 					}
 
 					"WSGT" => {
@@ -1299,6 +1382,8 @@ impl Intellisense {
 
 							input.extend(cppt_data.inputs.iter().map(|x| &x.name).cloned());
 							output.extend(cppt_data.outputs.iter().map(|x| &x.name).cloned());
+
+							// TODO: Does SBehaviorTreeInfo.m_inputPinConditions play a role here?
 						}
 
 						"WSGT" => {

@@ -4705,19 +4705,19 @@ dependencies = ["binrw 0.15.2", "byteorder", "crc32fast", "extended-tea", "nalge
 [[package]]
 name = "glacier-bin1"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#2e6a04eeeaa8cd53ef95c87ff02b12896154eaa2"
+source = "git+https://github.com/atampy25/glacier-bin1#2b6fbecdd48804738853d19b6db40899584b2f3a"
 dependencies = ["ecow", "facet", "glacier-bin1-core", "glacier-bin1-fl", "glacier-bin1-h1", "glacier-bin1-h2", "glacier-bin1-h3", "serde_json", "thiserror 2.0.21", "tracing", "tryvial"]
 
 [[package]]
 name = "glacier-bin1-codegen"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#2e6a04eeeaa8cd53ef95c87ff02b12896154eaa2"
+source = "git+https://github.com/atampy25/glacier-bin1#2b6fbecdd48804738853d19b6db40899584b2f3a"
 dependencies = ["Inflector", "codegen", "edit-distance", "lazy-regex", "rayon", "serde", "serde_json"]
 
 [[package]]
 name = "glacier-bin1-core"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#2e6a04eeeaa8cd53ef95c87ff02b12896154eaa2"
+source = "git+https://github.com/atampy25/glacier-bin1#2b6fbecdd48804738853d19b6db40899584b2f3a"
 dependencies = [
 	"anyhow",
 	"bimap",
@@ -4745,13 +4745,13 @@ dependencies = [
 [[package]]
 name = "glacier-bin1-derive"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#2e6a04eeeaa8cd53ef95c87ff02b12896154eaa2"
+source = "git+https://github.com/atampy25/glacier-bin1#2b6fbecdd48804738853d19b6db40899584b2f3a"
 dependencies = ["darling 0.23.0", "quote", "syn 2.0.119"]
 
 [[package]]
 name = "glacier-bin1-fl"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#2e6a04eeeaa8cd53ef95c87ff02b12896154eaa2"
+source = "git+https://github.com/atampy25/glacier-bin1#2b6fbecdd48804738853d19b6db40899584b2f3a"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -4779,7 +4779,7 @@ dependencies = [
 [[package]]
 name = "glacier-bin1-h1"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#2e6a04eeeaa8cd53ef95c87ff02b12896154eaa2"
+source = "git+https://github.com/atampy25/glacier-bin1#2b6fbecdd48804738853d19b6db40899584b2f3a"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -4807,7 +4807,7 @@ dependencies = [
 [[package]]
 name = "glacier-bin1-h2"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#2e6a04eeeaa8cd53ef95c87ff02b12896154eaa2"
+source = "git+https://github.com/atampy25/glacier-bin1#2b6fbecdd48804738853d19b6db40899584b2f3a"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -4835,7 +4835,7 @@ dependencies = [
 [[package]]
 name = "glacier-bin1-h3"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#2e6a04eeeaa8cd53ef95c87ff02b12896154eaa2"
+source = "git+https://github.com/atampy25/glacier-bin1#2b6fbecdd48804738853d19b6db40899584b2f3a"
 dependencies = [
 	"anyhow",
 	"codegen",
