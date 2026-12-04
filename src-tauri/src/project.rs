@@ -416,6 +416,7 @@ impl Project {
 			)]
 			.into_iter()
 			.collect(),
+			developer_mode: true,
 			..Default::default()
 		});
 
@@ -525,8 +526,12 @@ impl Project {
 		}
 
 		let cache = Arc::into_inner(cache).unwrap();
+		let state = Arc::into_inner(state).unwrap();
 
 		cache.persist()?;
+
+		// Will emit diagnostics for unused resources
+		state.resolve_partitions().await?;
 
 		let mut resource_states = HashMap::default();
 

@@ -529,7 +529,7 @@
 	}
 
 	function getDiagnosticTitle(diags: FileDiagnostic[]) {
-		return diags.map((d) => d.message).join("\n")
+		return diags.map((d) => d.message).join("\n\n")
 	}
 
 	function applyDiagnosticsToNode(path: string) {
