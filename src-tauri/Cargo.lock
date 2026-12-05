@@ -451,9 +451,9 @@ dependencies = ["async-task", "concurrent-queue", "fastrand", "futures-lite", "p
 
 [[package]]
 name = "async-fs"
-version = "2.2.0"
+version = "2.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8034a681df4aed8b8edbd7fbe472401ecf009251c8b40556b304567052e294c5"
+checksum = "2f319ad0f5af5f8636ef319f7402fabb05ebb7aedcefe74dc62364280c24a7a6"
 dependencies = ["async-lock", "blocking", "futures-lite"]
 
 [[package]]
@@ -9541,8 +9541,8 @@ dependencies = ["bstr", "unicode-segmentation"]
 
 [[package]]
 name = "simple-mod-framework"
-version = "3.0.0-rc.24"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#80b35993a6950411d8eb88f9d6d5324f97d60e73"
+version = "3.0.0-rc.25"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#731a26d249963829325e656ee683fc41c080d0f5"
 dependencies = [
 	"aho-corasick",
 	"anyhow",
@@ -9630,7 +9630,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-core"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#80b35993a6950411d8eb88f9d6d5324f97d60e73"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#731a26d249963829325e656ee683fc41c080d0f5"
 dependencies = [
 	"arc-trait",
 	"better-rune-derive",
@@ -9674,7 +9674,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-types"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#80b35993a6950411d8eb88f9d6d5324f97d60e73"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#731a26d249963829325e656ee683fc41c080d0f5"
 dependencies = [
 	"better-rune-derive",
 	"color-eyre",
