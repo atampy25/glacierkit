@@ -99,7 +99,7 @@ jobs:
             - name: Build
               env:
                   NODE_OPTIONS: "--max-old-space-size=4096"
-                  CARGO_BUILD_JOBS: 2
+                  CARGO_BUILD_JOBS: 1
               run: |
                   yarn tauri build
                   rm src-tauri/gk.key
