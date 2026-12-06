@@ -11,7 +11,7 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - platform: "ubuntu-24.04"
+                    - platform: "sengi-basic-4-ubuntu-2404"
                     - platform: "windows-latest"
 
         runs-on: ${{ matrix.platform }}
@@ -27,7 +27,7 @@ jobs:
 
             - name: Set up Rust (Linux)
               uses: actions-rs/toolchain@b2417cde72dcf67f306c0ae8e0828a81bf0b189f
-              if: matrix.platform == 'ubuntu-24.04'
+              if: matrix.platform == 'sengi-basic-4-ubuntu-2404'
               with:
                   profile: minimal
                   toolchain: nightly-2026-11-14
@@ -52,7 +52,7 @@ jobs:
                   workspaces: "src-tauri -> target"
 
             - name: Install build dependencies (Ubuntu only)
-              if: matrix.platform == 'ubuntu-24.04'
+              if: matrix.platform == 'sengi-basic-4-ubuntu-2404'
               run: |
                   sudo apt-get update
                   sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
@@ -85,7 +85,7 @@ jobs:
             - name: Build
               env:
                   NODE_OPTIONS: "--max-old-space-size=4096"
-                  CARGO_BUILD_JOBS: 1
+                  CARGO_BUILD_JOBS: 2
               run: |
                   yarn tauri build --verbose
 
@@ -94,7 +94,7 @@ jobs:
               uses: WyriHaximus/github-action-get-previous-tag@61819f33034117e6c686e6a31dba995a85afc9de
 
             - name: Upload artifact (Linux)
-              if: matrix.platform == 'ubuntu-24.04'
+              if: matrix.platform == 'sengi-basic-4-ubuntu-2404'
               uses: actions/upload-artifact@v7.0.1
               with:
                   path: src-tauri/target/release/bundle/appimage/GlacierKit_${{ steps.latest_tag.outputs.tag }}_amd64.AppImage
