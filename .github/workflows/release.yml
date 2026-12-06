@@ -96,6 +96,12 @@ jobs:
                       TAURI_SIGNING_PRIVATE_KEY=gk.key
                       TAURI_SIGNING_PRIVATE_KEY_PASSWORD=${{ secrets.KEYPASS }}
 
+            - name: Fix permissions (Linux)
+              if: matrix.platform == 'sengi-basic-4-ubuntu-2404'
+              run: |
+                  mkdir -p src-tauri/target/release
+                  chmod 0777 src-tauri/target/release
+
             - name: Build
               env:
                   NODE_OPTIONS: "--max-old-space-size=4096"
