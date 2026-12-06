@@ -100,8 +100,10 @@ jobs:
               if: matrix.platform == 'sengi-basic-4-ubuntu-2404'
               run: |
                   mkdir -p src-tauri/target/release
-                  chmod -R g+rX src-tauri/target/release
-                  chmod -R o+rX src-tauri/target/release
+                  chmod -R g+rX .
+                  chmod -R o+rX .
+                  setfacl -d -m g::rx .
+                  setfacl -d -m o::rx .
                   setfacl -d -m g::rx src-tauri/target/release
                   setfacl -d -m o::rx src-tauri/target/release
 
