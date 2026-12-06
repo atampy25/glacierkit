@@ -551,9 +551,11 @@
 										)
 									},
 									subsets: {
+										properties: Object.fromEntries(data.subsets.map((a) => [a, cloneDeep(baseIntellisenseSchema.$defs.SubEntity.properties.subsets.additionalProperties)])),
 										required: data.subsets
 									}
-								}
+								},
+								required: [...cloneDeep(baseIntellisenseSchema.$defs.SubEntity.required), ...(data.subsets.length > 0 ? ["subsets"] : [])]
 							}
 						}
 					})
