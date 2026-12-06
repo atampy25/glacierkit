@@ -632,7 +632,9 @@ impl Project {
 
 						let mut diagnostics = project.collected_file_diagnostics();
 						if let Some(e) = &deploy_error {
-							let error_text = lazy_regex::regex_replace_all!(r"^ *Location:\r?\n.*\r?\n\r?\n"m, &format!("{e:?}"), "");
+							let error_text = format!("{e:?}");
+							let error_text =
+								lazy_regex::regex_replace_all!(r"^ *Location:\r?\n.*\r?\n\r?\n"m, &error_text, "");
 
 							let _ = send_notification(
 								&app,
