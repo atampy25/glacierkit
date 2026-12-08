@@ -15,7 +15,7 @@ use log::debug;
 use ordermap::OrderMap;
 use quickentity_rs::{
 	apply_patch,
-	entity::{EntityID, ExposedEntity, LocalPinConnection, PinConnection, Property, Ref, SubEntity},
+	entity::{EntityID, ExposedEntity, LocalPinConnection, Property, Ref, SubEntity},
 	patch::{Patch, PatchOperation, SubEntityOperation},
 	variant::{Transform, Variant, Vec3}
 };
@@ -31,9 +31,9 @@ use crate::{
 	HashMap, HashSet, Notification, NotificationKind,
 	biome::to_string_clear,
 	entity::{
-		CopiedEntityData, ReverseReferenceData, alter_ref_according_to_changelist, calculate_reverse_references,
-		check_local_references_exist, get_decorations, get_diff_info, get_recursive_children, is_valid_entity_factory,
-		random_entity_id, reverse_parent_refs_set, visit_variant_mut
+		CopiedEntityData, ReverseReferenceData, calculate_reverse_references, check_local_references_exist,
+		get_decorations, get_diff_info, get_recursive_children, is_valid_entity_factory, random_entity_id,
+		reverse_parent_refs_set, visit_variant_mut
 	},
 	finish_task,
 	game::GameFiles,
@@ -923,6 +923,25 @@ pub async fn copy(app: &AppHandle, editor_id: Uuid, id: EntityID) -> Result<()> 
 	finish_task(app, task)?;
 }
 
+/// Changes a Ref based on the given changelist (original entity ID -> new entity ID). Also sets external scene references to local if they match the current entity.
+pub fn alter_ref_according_to_changelist(
+	reference: &Ref,
+	changelist: &HashMap<EntityID, EntityID>,
+	current: RuntimeID
+) -> Ref {
+	if let Some(local) = reference.as_local()
+		&& let Some(changed) = changelist.get(&local)
+	{
+		reference.to_local(*changed)
+	} else if let Some(external) = reference.external_scene
+		&& external == current
+	{
+		reference.to_local(reference.entity_id)
+	} else {
+		reference.to_owned()
+	}
+}
+
 #[try_fn]
 #[context("Couldn't handle paste event")]
 pub async fn paste(
@@ -993,7 +1012,8 @@ pub async fn paste(
 			visit_variant_mut(&mut property_data.value, &mut |val| {
 				if let Variant::Ref(val) = val {
 					if let Some(entity_ref) = val {
-						*entity_ref = alter_ref_according_to_changelist(entity_ref, &changed_entity_ids);
+						*entity_ref =
+							alter_ref_according_to_changelist(entity_ref, &changed_entity_ids, entity.factory);
 
 						// If the ref is external, add the external scene
 						if let Some(scene) = &entity_ref.external_scene
@@ -1021,7 +1041,8 @@ pub async fn paste(
 				visit_variant_mut(&mut property_data.value, &mut |val| {
 					if let Variant::Ref(val) = val {
 						if let Some(entity_ref) = val {
-							*entity_ref = alter_ref_according_to_changelist(entity_ref, &changed_entity_ids);
+							*entity_ref =
+								alter_ref_according_to_changelist(entity_ref, &changed_entity_ids, entity.factory);
 
 							// If the ref is external, add the external scene
 							if let Some(scene) = &entity_ref.external_scene
@@ -1048,19 +1069,17 @@ pub async fn paste(
 		for values in sub_entity.events.values_mut() {
 			for refs in values.values_mut() {
 				for reference in refs.iter_mut() {
-					let underlying_ref = &reference.entity_ref;
+					let entity_ref =
+						alter_ref_according_to_changelist(&reference.entity_ref, &changed_entity_ids, entity.factory);
 
-					if let Some(scene) = &underlying_ref.external_scene
+					if let Some(scene) = &entity_ref.external_scene
 						&& !entity.external_scenes.contains(scene)
 					{
 						entity.external_scenes.push(scene.to_owned());
 						added_external_scenes += 1;
 					}
 
-					*reference = PinConnection {
-						entity_ref: alter_ref_according_to_changelist(&reference.entity_ref, &changed_entity_ids),
-						value: reference.value.to_owned()
-					};
+					reference.entity_ref = entity_ref;
 				}
 
 				refs.retain(|reference| {
@@ -1119,7 +1138,7 @@ pub async fn paste(
 				ExposedEntity::Single(opt) => {
 					let should_remove = {
 						let reference = opt.as_mut().unwrap();
-						*reference = alter_ref_according_to_changelist(reference, &changed_entity_ids);
+						*reference = alter_ref_according_to_changelist(reference, &changed_entity_ids, entity.factory);
 
 						if let Some(scene) = &reference.external_scene
 							&& !entity.external_scenes.contains(scene)
@@ -1140,7 +1159,7 @@ pub async fn paste(
 
 				ExposedEntity::Array(targets) => {
 					for reference in targets.iter_mut() {
-						*reference = alter_ref_according_to_changelist(reference, &changed_entity_ids);
+						*reference = alter_ref_according_to_changelist(reference, &changed_entity_ids, entity.factory);
 
 						if let Some(scene) = &reference.external_scene
 							&& !entity.external_scenes.contains(scene)

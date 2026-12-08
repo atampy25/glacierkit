@@ -325,17 +325,6 @@ pub fn random_entity_id() -> EntityID {
 	EntityID::from(rand::random::<u64>() & !(0xffff << 48) | (0xcafe << 48))
 }
 
-/// Changes a Ref based on the given changelist (original entity ID -> new entity ID). Used for pasting.
-pub fn alter_ref_according_to_changelist(reference: &Ref, changelist: &HashMap<EntityID, EntityID>) -> Ref {
-	if let Some(local) = reference.as_local()
-		&& let Some(changed) = changelist.get(&local)
-	{
-		reference.to_local(*changed)
-	} else {
-		reference.to_owned()
-	}
-}
-
 #[try_fn]
 #[context("Couldn't check whether local references refer to existing entities")]
 pub fn check_local_references_exist(sub_entity: &SubEntity, entity: &Entity) -> Result<EditorValidity> {
