@@ -637,8 +637,8 @@ impl Project {
 						if let Some(e) = &deploy_error {
 							let error_text = format!("{e:?}");
 							let error_text =
-								lazy_regex::regex_replace_all!(r"^ *Location:\r?\n.*(\r?\n\r?\n|$)"m, &error_text, "")
-									.trim();
+								lazy_regex::regex_replace_all!(r"^ *Location:\r?\n.*(\r?\n\r?\n|$)"m, &error_text, "");
+							let error_text = error_text.trim();
 
 							let _ = send_notification(
 								&app,
