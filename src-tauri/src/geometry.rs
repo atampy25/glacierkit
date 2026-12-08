@@ -136,7 +136,7 @@ pub fn gltf_process_texture(game: &impl GameFiles, text: RuntimeID) -> Result<im
 	let mut texture =
 		TextureMap::from_memory(&res_data, game.version().into()).context("Couldn't process texture data")?;
 
-	if let Some(texd_depend) = res_meta.core_info.references.first() {
+	if let Some(texd_depend) = res_meta.references.first() {
 		let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
 		let mipblock =
 			MipblockData::from_memory(&texd_data, game.version().into()).context("Couldn't process TEXD data")?;
@@ -710,7 +710,7 @@ pub fn parse_prim_to_glb(
 		.filter_map(|mesh| mesh.material)
 		.map(|res| {
 			let (res_meta, res_data) = game.extract_latest_resource(res)?;
-			let material = MaterialInstance::parse(&res_data, &res_meta.core_info)?;
+			let material = MaterialInstance::parse(&res_data, &res_meta)?;
 			Ok((res, gltf_process_material(game, &material, None, &empty_map)))
 		})
 		.collect::<Result<HashMap<_, _>>>()?;
@@ -981,7 +981,6 @@ pub fn instantiate_scene(game: &impl GameFiles, entity: &Entity) -> Result<Insta
 				&& ty == "ASET"
 			{
 				game.extract_latest_metadata(sub_entity.factory.resource)?
-					.core_info
 					.references
 					.into_iter()
 					.rev()
@@ -1921,7 +1920,6 @@ pub fn get_scene_geometry(
 			{
 				let this_material = game
 					.extract_latest_metadata(factory)?
-					.core_info
 					.references
 					.iter()
 					.find_map(|x| {
@@ -2135,7 +2133,6 @@ pub fn get_scene_geometry(
 								let ecpb_data = game
 									.extract_latest_resource(
 										game.extract_latest_metadata(*factory)?
-											.core_info
 											.references
 											.into_iter()
 											.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "ECPB"))
@@ -2439,7 +2436,6 @@ pub fn get_scene_geometry(
 			{
 				let this_material = game
 					.extract_latest_metadata(factory)?
-					.core_info
 					.references
 					.iter()
 					.find_map(|x| {
@@ -2568,7 +2564,7 @@ pub fn parse_scene_to_glb(
 						}
 					)
 					.context("Couldn't process PRIM data")?,
-					&res_meta.core_info.references,
+					&res_meta.references,
 					settings.lod_level()
 				)
 			))
@@ -2609,7 +2605,7 @@ pub fn parse_scene_to_glb(
 		.par_bridge()
 		.map(|res| {
 			let (res_meta, res_data) = game.extract_latest_resource(res)?;
-			let material = MaterialInstance::parse(&res_data, &res_meta.core_info)?;
+			let material = MaterialInstance::parse(&res_data, &res_meta)?;
 
 			Ok((res, material))
 		})

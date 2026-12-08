@@ -185,10 +185,10 @@ pub async fn initialise_resource_overview(
 
 								deserialize_generic(
 									game.version(),
-									if res_meta.core_info.resource_type == "DSWB" {
+									if res_meta.resource_type == "DSWB" {
 										"WSWB".try_into()?
 									} else {
-										res_meta.core_info.resource_type
+										res_meta.resource_type
 									},
 									&res_data
 								)?
@@ -233,7 +233,7 @@ pub async fn initialise_resource_overview(
 					"PRIM" => {
 						let (res_meta, res_data) = game.extract_latest_resource(hash)?;
 
-						let glb = parse_prim_to_glb(game, &res_data, &res_meta.core_info, true)?;
+						let glb = parse_prim_to_glb(game, &res_data, &res_meta, true)?;
 
 						let asset_id = Uuid::new_v4();
 
@@ -257,7 +257,7 @@ pub async fn initialise_resource_overview(
 						let mut texture = TextureMap::from_memory(&res_data, game.version().into())
 							.context("Couldn't process texture data")?;
 
-						if let Some(texd_depend) = res_meta.core_info.references.first() {
+						if let Some(texd_depend) = res_meta.references.first() {
 							let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
 							let mipblock = MipblockData::from_memory(&texd_data, game.version().into())
 								.context("Couldn't process TEXD data")?;
@@ -350,7 +350,7 @@ pub async fn initialise_resource_overview(
 
 						let mut audios = vec![];
 
-						let wwev = WwiseEvent::parse(game.version(), &res_data, &res_meta.core_info)?;
+						let wwev = WwiseEvent::parse(game.version(), &res_data, &res_meta)?;
 
 						for (name, data) in wwev
 							.non_streamed
@@ -480,7 +480,7 @@ pub async fn initialise_resource_overview(
 										clng.convert(
 											&res_data,
 											to_string(
-												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned(), false)
+												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false)
 
 											)?
 										)
@@ -528,7 +528,10 @@ pub async fn initialise_resource_overview(
 
 							ditl.convert(
 								&res_data,
-								to_string(&RpkgResourceMeta::from_resource_metadata(res_meta, false))?
+								to_string(&RpkgResourceMeta::from_resource_metadata(
+									res_meta.to_extended(&res_data, game.version())?,
+									false
+								))?
 							)
 							.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 							.serialize(&mut ser)?;
@@ -567,7 +570,7 @@ pub async fn initialise_resource_overview(
 										dlge.convert(
 											&res_data,
 											to_string(
-												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned(), false)
+												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false)
 
 											)?
 										)
@@ -623,7 +626,7 @@ pub async fn initialise_resource_overview(
 										locr.convert(
 											&res_data,
 											to_string(
-												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned(), false)
+												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false)
 
 											)?
 										)
@@ -658,7 +661,10 @@ pub async fn initialise_resource_overview(
 								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 								.convert(
 									&res_data,
-									to_string(&RpkgResourceMeta::from_resource_metadata(res_meta, false))?
+									to_string(&RpkgResourceMeta::from_resource_metadata(
+										res_meta.to_extended(&res_data, game.version())?,
+										false
+									))?
 								)
 								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
 
@@ -677,7 +683,6 @@ pub async fn initialise_resource_overview(
 
 						let (locr_meta, locr_data) = game.extract_latest_resource(
 							res_meta
-								.core_info
 								.references
 								.first()
 								.context("No LOCR dependency on LINE")?
@@ -709,7 +714,7 @@ pub async fn initialise_resource_overview(
 									locr.convert(
 										&locr_data,
 										to_string(&RpkgResourceMeta::from_resource_metadata(
-											locr_meta.to_owned(),
+											locr_meta.to_owned().to_extended(&locr_data, game.version())?,
 											false
 										))?
 									)
@@ -775,7 +780,7 @@ pub async fn initialise_resource_overview(
 						json: {
 							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
 
-							let material = MaterialInstance::parse(&res_data, &res_meta.core_info)
+							let material = MaterialInstance::parse(&res_data, &res_meta)
 								.context("Couldn't parse material instance")?;
 
 							let mut buf = Vec::new();
@@ -792,21 +797,11 @@ pub async fn initialise_resource_overview(
 						json: {
 							let (matt_meta, matt_data) = game.extract_latest_resource(hash)?;
 							let (matb_meta, matb_data) = game.extract_latest_resource(
-								matt_meta
-									.core_info
-									.references
-									.get(1)
-									.context("No MATB dependency")?
-									.resource
+								matt_meta.references.get(1).context("No MATB dependency")?.resource
 							)?;
 
-							let material = MaterialEntity::parse(
-								&matt_data,
-								&matt_meta.core_info,
-								&matb_data,
-								&matb_meta.core_info
-							)
-							.context("Couldn't parse material entity")?;
+							let material = MaterialEntity::parse(&matt_data, &matt_meta, &matb_data, &matb_meta)
+								.context("Couldn't parse material entity")?;
 
 							let mut buf = Vec::new();
 							let formatter = serde_json::ser::PrettyFormatter::with_indent(b"\t");
@@ -822,7 +817,7 @@ pub async fn initialise_resource_overview(
 						json: {
 							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
 
-							let sdef = SoundDefinitions::parse(game.version(), &res_data, &res_meta.core_info)
+							let sdef = SoundDefinitions::parse(game.version(), &res_data, &res_meta)
 								.context("Couldn't parse sound definitions")?;
 
 							let mut buf = Vec::new();
@@ -1065,7 +1060,7 @@ pub fn extract_file(
 	match kind {
 		ExtractKind::Raw => {
 			let (res_meta, res_data) = game.extract_latest_resource(id)?;
-			let resource_type = res_meta.core_info.resource_type;
+			let resource_type = res_meta.resource_type;
 
 			vec![
 				ExtractedFile {
@@ -1074,7 +1069,7 @@ pub fn extract_file(
 				},
 				ExtractedFile {
 					suffix: eco_format!(".{resource_type}.metadata.json"),
-					data: format_json(to_string(&res_meta.core_info)?)?.into()
+					data: format_json(to_string(&res_meta)?)?.into()
 				},
 			]
 		}
@@ -1102,10 +1097,10 @@ pub fn extract_file(
 
 		ExtractKind::Bin1Json => {
 			let (res_meta, res_data) = game.extract_latest_resource(id)?;
-			let resource_type = res_meta.core_info.resource_type;
+			let resource_type = res_meta.resource_type;
 
 			let mut json = vec![];
-			deserialize_generic_writer(game.version(), res_meta.core_info.resource_type, &res_data, &mut json)?;
+			deserialize_generic_writer(game.version(), res_meta.resource_type, &res_data, &mut json)?;
 
 			vec![
 				ExtractedFile {
@@ -1114,14 +1109,14 @@ pub fn extract_file(
 				},
 				ExtractedFile {
 					suffix: eco_format!(".{resource_type}.metadata.json"),
-					data: format_json(to_string(&res_meta.core_info)?)?.into()
+					data: format_json(to_string(&res_meta)?)?.into()
 				},
 			]
 		}
 
 		ExtractKind::Image { format } => {
 			let (res_meta, res_data) = game.extract_latest_resource(id)?;
-			let resource_type = res_meta.core_info.resource_type;
+			let resource_type = res_meta.resource_type;
 
 			match resource_type.as_ref() {
 				"GFXI" => {
@@ -1168,7 +1163,7 @@ pub fn extract_file(
 					let mut texture = TextureMap::from_memory(&res_data, game.version().into())
 						.context("Couldn't process texture data")?;
 
-					if let Some(texd_depend) = res_meta.core_info.references.first() {
+					if let Some(texd_depend) = res_meta.references.first() {
 						let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
 
 						let mip_block = MipblockData::from_memory(&texd_data, game.version().into())
@@ -1262,7 +1257,7 @@ pub fn extract_file(
 		ExtractKind::MultiOgg => {
 			let (res_meta, res_data) = game.extract_latest_resource(id)?;
 
-			let wwev = WwiseEvent::parse(game.version(), &res_data, &res_meta.core_info)?;
+			let wwev = WwiseEvent::parse(game.version(), &res_data, &res_meta)?;
 
 			wwev.non_streamed
 				.into_par_iter()
@@ -1353,7 +1348,7 @@ pub fn extract_file(
 		ExtractKind::MultiWav => {
 			let (res_meta, res_data) = game.extract_latest_resource(id)?;
 
-			let wwev = WwiseEvent::parse(game.version(), &res_data, &res_meta.core_info)?;
+			let wwev = WwiseEvent::parse(game.version(), &res_data, &res_meta)?;
 
 			wwev.non_streamed
 				.into_par_iter()
@@ -1444,7 +1439,7 @@ pub fn extract_file(
 
 		ExtractKind::HMLanguages => {
 			let (res_meta, res_data) = game.extract_latest_resource(id)?;
-			let resource_type = res_meta.core_info.resource_type;
+			let resource_type = res_meta.resource_type;
 
 			match resource_type.as_ref() {
 				"CLNG" => {
@@ -1464,7 +1459,7 @@ pub fn extract_file(
 									&res_data,
 									to_string(
 										&RpkgResourceMeta::from_resource_metadata(
-											res_meta.to_owned(),
+											res_meta.to_owned().to_extended(&res_data, game.version())?,
 											false
 										)
 
@@ -1499,7 +1494,10 @@ pub fn extract_file(
 							&ditl
 								.convert(
 									&res_data,
-									to_string(&RpkgResourceMeta::from_resource_metadata(res_meta, false))?
+									to_string(&RpkgResourceMeta::from_resource_metadata(
+										res_meta.to_extended(&res_data, game.version())?,
+										false
+									))?
 								)
 								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 						)?)?
@@ -1530,7 +1528,7 @@ pub fn extract_file(
 									&res_data,
 									to_string(
 										&RpkgResourceMeta::from_resource_metadata(
-											res_meta.to_owned(),
+											res_meta.to_owned().to_extended(&res_data, game.version())?,
 											false
 										)
 
@@ -1577,7 +1575,7 @@ pub fn extract_file(
 									&res_data,
 									to_string(
 										&RpkgResourceMeta::from_resource_metadata(
-											res_meta.to_owned(),
+											res_meta.to_owned().to_extended(&res_data, game.version())?,
 											false
 										)
 
@@ -1607,7 +1605,10 @@ pub fn extract_file(
 						.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 						.convert(
 							&res_data,
-							to_string(&RpkgResourceMeta::from_resource_metadata(res_meta, false))?
+							to_string(&RpkgResourceMeta::from_resource_metadata(
+								res_meta.to_extended(&res_data, game.version())?,
+								false
+							))?
 						)
 						.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
 
@@ -1636,7 +1637,7 @@ pub fn extract_file(
 				suffix: ".glb".into(),
 				data: if game.resource_type(id).is_some_and(|x| x == "PRIM") {
 					let (res_meta, res_data) = game.extract_latest_resource(id)?;
-					parse_prim_to_glb(game, &res_data, &res_meta.core_info, false)?
+					parse_prim_to_glb(game, &res_data, &res_meta, false)?
 				} else {
 					let mut scenes = HashSet::default();
 
@@ -1662,8 +1663,7 @@ pub fn extract_file(
 			vec![ExtractedFile {
 				suffix: ".material.json".into(),
 				data: format_json(to_string(
-					&MaterialInstance::parse(&res_data, &res_meta.core_info)
-						.context("Couldn't parse material instance")?
+					&MaterialInstance::parse(&res_data, &res_meta).context("Couldn't parse material instance")?
 				)?)?
 				.into()
 			}]
@@ -1671,19 +1671,13 @@ pub fn extract_file(
 
 		ExtractKind::MaterialEntity => {
 			let (matt_meta, matt_data) = game.extract_latest_resource(id)?;
-			let (matb_meta, matb_data) = game.extract_latest_resource(
-				matt_meta
-					.core_info
-					.references
-					.get(1)
-					.context("No MATB dependency")?
-					.resource
-			)?;
+			let (matb_meta, matb_data) =
+				game.extract_latest_resource(matt_meta.references.get(1).context("No MATB dependency")?.resource)?;
 
 			vec![ExtractedFile {
 				suffix: ".material.entity.json".into(),
 				data: format_json(to_string(
-					&MaterialEntity::parse(&matt_data, &matt_meta.core_info, &matb_data, &matb_meta.core_info)
+					&MaterialEntity::parse(&matt_data, &matt_meta, &matb_data, &matb_meta)
 						.context("Couldn't parse material entity")?
 				)?)?
 				.into()
@@ -1696,7 +1690,7 @@ pub fn extract_file(
 			vec![ExtractedFile {
 				suffix: ".sounddefs.json".into(),
 				data: format_json(to_string(
-					&SoundDefinitions::parse(game.version(), &res_data, &res_meta.core_info)
+					&SoundDefinitions::parse(game.version(), &res_data, &res_meta)
 						.context("Couldn't parse sound definitions")?
 				)?)?
 				.into()
@@ -1709,7 +1703,7 @@ pub fn extract_file(
 			let mut texture =
 				TextureMap::from_memory(&res_data, game.version().into()).context("Couldn't process texture data")?;
 
-			if let Some(texd_depend) = res_meta.core_info.references.first() {
+			if let Some(texd_depend) = res_meta.references.first() {
 				let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
 
 				let mip_block = MipblockData::from_memory(&texd_data, game.version().into())
@@ -1719,7 +1713,7 @@ pub fn extract_file(
 
 			let meta = TextureMetadata {
 				text: id,
-				texd: res_meta.core_info.references.first().map(|x| x.resource),
+				texd: res_meta.references.first().map(|x| x.resource),
 				texture_type: texture.texture_type().into(),
 				format: texture.format().into(),
 				interpret_as: texture.interpret_as().unwrap_or(InterpretAs::Normal).into()
@@ -2179,7 +2173,7 @@ pub async fn handle_resource_overview_event(app: &AppHandle, id: Uuid, event: Re
 
 				let (res_meta, res_data) = game.extract_latest_resource(hash)?;
 
-				let wwev = WwiseEvent::parse(game.version(), &res_data, &res_meta.core_info)?;
+				let wwev = WwiseEvent::parse(game.version(), &res_data, &res_meta)?;
 
 				if index < wwev.non_streamed.len() as u32 {
 					let object = wwev.non_streamed.get(index as usize).context("No such audio object")?;

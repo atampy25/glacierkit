@@ -5,7 +5,7 @@ use dashmap::{DashMap, DashSet};
 use glacier_commons::{
 	game::{GamePlatform, GlacierGame, StorePlatform},
 	game_detection::GameInstall,
-	metadata::{ExtendedResourceMetadata, ResourceReference, ResourceType, RuntimeID},
+	metadata::{ResourceMetadata, ResourceReference, ResourceType, RuntimeID},
 	rid
 };
 use identity_hash::BuildIdentityHasher;
@@ -113,9 +113,9 @@ pub trait GameFiles: Send + Sync {
 	}
 
 	/// Extract the latest copy of a resource.
-	fn extract_latest_resource(&self, resource: RuntimeID) -> Result<(ExtendedResourceMetadata, Vec<u8>)>;
+	fn extract_latest_resource(&self, resource: RuntimeID) -> Result<(ResourceMetadata, Vec<u8>)>;
 
-	fn extract_latest_metadata(&self, resource: RuntimeID) -> Result<ExtendedResourceMetadata>;
+	fn extract_latest_metadata(&self, resource: RuntimeID) -> Result<ResourceMetadata>;
 
 	fn extract_latest_overview_info(
 		&self,
@@ -157,9 +157,9 @@ impl GameFiles for Arc<DynGameFiles<'static>> {
 			fn extract_latest_resource(
 				&self,
 				resource: RuntimeID
-			) -> Result<(ExtendedResourceMetadata, Vec<u8>)>;
+			) -> Result<(ResourceMetadata, Vec<u8>)>;
 
-			fn extract_latest_metadata(&self, resource: RuntimeID) -> Result<ExtendedResourceMetadata>;
+			fn extract_latest_metadata(&self, resource: RuntimeID) -> Result<ResourceMetadata>;
 
 			fn extract_latest_overview_info(
 				&self,
@@ -422,7 +422,7 @@ impl GameFiles for VanillaGame {
 	}
 
 	/// Extract the latest copy of a resource.
-	fn extract_latest_resource(&self, resource: RuntimeID) -> Result<(ExtendedResourceMetadata, Vec<u8>)> {
+	fn extract_latest_resource(&self, resource: RuntimeID) -> Result<(ResourceMetadata, Vec<u8>)> {
 		let rrid = self.to_rrid(resource);
 		for partition in &self.partition_manager().partitions {
 			if partition.contains(&rrid) {
@@ -443,7 +443,7 @@ impl GameFiles for VanillaGame {
 	}
 
 	/// Get the metadata of the latest copy of a resource. Faster than fully extracting the resource.
-	fn extract_latest_metadata(&self, resource: RuntimeID) -> Result<ExtendedResourceMetadata> {
+	fn extract_latest_metadata(&self, resource: RuntimeID) -> Result<ResourceMetadata> {
 		let rrid = self.to_rrid(resource);
 		for partition in &self.partition_manager().partitions {
 			if partition.contains(&rrid) {
@@ -515,7 +515,7 @@ impl GameFiles for VanillaGame {
 			.extract_latest_resource(factory_id)
 			.context("Couldn't extract TEMP")?;
 
-		if temp_meta.core_info.resource_type != "TEMP" {
+		if temp_meta.resource_type != "TEMP" {
 			bail!("Given factory was not a TEMP");
 		}
 
@@ -524,7 +524,6 @@ impl GameFiles for VanillaGame {
 				let factory = glacier_bin1::deserialize::<$ty>(&temp_data)?;
 
 				let blueprint_hash = temp_meta
-					.core_info
 					.references
 					.get(factory.blueprint_index_in_resource_header as usize)
 					.context("Blueprint referenced in factory does not exist in dependencies")?
@@ -536,14 +535,8 @@ impl GameFiles for VanillaGame {
 
 				let blueprint = glacier_bin1::deserialize(&tblu_data)?;
 
-				Entity::from_game(
-					&factory,
-					&temp_meta.core_info,
-					&blueprint,
-					&tblu_meta.core_info,
-					false
-				)
-				.map_err(|x| anyhow!("QuickEntity error: {:?}", x))?
+				Entity::from_game(&factory, &temp_meta, &blueprint, &tblu_meta, false)
+					.map_err(|x| anyhow!("QuickEntity error: {:?}", x))?
 			}};
 		}
 
@@ -672,9 +665,9 @@ impl GameFiles for EntitiesOverlay {
 			fn extract_latest_resource(
 				&self,
 				resource: RuntimeID
-			) -> Result<(ExtendedResourceMetadata, Vec<u8>)>;
+			) -> Result<(ResourceMetadata, Vec<u8>)>;
 
-			fn extract_latest_metadata(&self, resource: RuntimeID) -> Result<ExtendedResourceMetadata>;
+			fn extract_latest_metadata(&self, resource: RuntimeID) -> Result<ResourceMetadata>;
 
 			fn extract_latest_overview_info(
 				&self,
@@ -704,25 +697,6 @@ pub struct ProjectOverlay {
 impl ProjectOverlay {
 	fn deployed_state(&self, id: RuntimeID) -> Option<&simple_mod_framework::state::ResourceState> {
 		self.deploy.resource_states.get(&id)?.back().map(|(_, state)| state)
-	}
-
-	fn deployed_meta(&self, id: RuntimeID) -> Option<ExtendedResourceMetadata> {
-		let state = self.deployed_state(id)?;
-		Some(ExtendedResourceMetadata {
-			core_info: state.metadata.to_owned(),
-			system_memory_requirement:
-				glacier_commons::metadata::ResourceMetadata::calculate_system_memory_requirement(
-					state.metadata.resource_type,
-					&state.data
-				)
-				.unwrap_or(u32::MAX),
-			video_memory_requirement: glacier_commons::metadata::ResourceMetadata::calculate_video_memory_requirement(
-				state.metadata.resource_type,
-				&state.data,
-				self.version()
-			)
-			.unwrap_or(u32::MAX)
-		})
 	}
 }
 
@@ -781,13 +755,7 @@ impl GameFiles for ProjectOverlay {
 						.game
 						.extract_latest_metadata(*id)
 						.ok()
-						.map(|m| {
-							m.core_info
-								.references
-								.into_iter()
-								.map(|r| r.resource)
-								.collect::<Vec<_>>()
-						})
+						.map(|m| m.references.into_iter().map(|r| r.resource).collect::<Vec<_>>())
 						.unwrap_or_default();
 
 					let new_refs = state.metadata.references.iter().map(|r| r.resource).collect::<Vec<_>>();
@@ -828,18 +796,17 @@ impl GameFiles for ProjectOverlay {
 		})
 	}
 
-	fn extract_latest_resource(&self, resource: RuntimeID) -> Result<(ExtendedResourceMetadata, Vec<u8>)> {
+	fn extract_latest_resource(&self, resource: RuntimeID) -> Result<(ResourceMetadata, Vec<u8>)> {
 		if let Some(state) = self.deployed_state(resource) {
-			let meta = self.deployed_meta(resource).context("Couldn't compute metadata")?;
-			Ok((meta, state.data.to_owned()))
+			Ok((state.metadata.to_owned(), state.data.to_owned()))
 		} else {
 			self.game.extract_latest_resource(resource)
 		}
 	}
 
-	fn extract_latest_metadata(&self, resource: RuntimeID) -> Result<ExtendedResourceMetadata> {
-		if let Some(meta) = self.deployed_meta(resource) {
-			Ok(meta)
+	fn extract_latest_metadata(&self, resource: RuntimeID) -> Result<ResourceMetadata> {
+		if let Some(state) = self.deployed_state(resource) {
+			Ok(state.metadata.to_owned())
 		} else {
 			self.game.extract_latest_metadata(resource)
 		}
@@ -874,16 +841,12 @@ impl GameFiles for ProjectOverlay {
 				bail!("Given factory was not a TEMP");
 			}
 
-			let temp_meta = self
-				.deployed_meta(factory_id)
-				.context("Couldn't compute TEMP metadata")?;
-
 			macro_rules! impl_game {
 				($ty:ty) => {{
 					let factory = glacier_bin1::deserialize::<$ty>(&state.data)?;
 
-					let blueprint_hash = temp_meta
-						.core_info
+					let blueprint_hash = state
+						.metadata
 						.references
 						.get(factory.blueprint_index_in_resource_header as usize)
 						.context("Blueprint referenced in factory does not exist in dependencies")?
@@ -895,14 +858,8 @@ impl GameFiles for ProjectOverlay {
 
 					let blueprint = glacier_bin1::deserialize(&tblu_data)?;
 
-					Entity::from_game(
-						&factory,
-						&temp_meta.core_info,
-						&blueprint,
-						&tblu_meta.core_info,
-						false
-					)
-					.map_err(|x| anyhow!("QuickEntity error: {:?}", x))?
+					Entity::from_game(&factory, &state.metadata, &blueprint, &tblu_meta, false)
+						.map_err(|x| anyhow!("QuickEntity error: {:?}", x))?
 				}};
 			}
 

@@ -339,7 +339,10 @@ pub async fn start_content_search(
 										.or_try_insert_with(|| {
 											let (locr_meta, locr_data) = game.extract_latest_resource(locr_id)?;
 
-											let locr_meta = RpkgResourceMeta::from_resource_metadata(locr_meta, false);
+											let locr_meta = RpkgResourceMeta::from_resource_metadata(
+												locr_meta.to_extended(&locr_data, game.version())?,
+												false
+											);
 
 											let locr = locr
 												.iter()

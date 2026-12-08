@@ -141,7 +141,7 @@ impl Intellisense {
 										source_resource_id: Default::default(),
 										external_scene_runtime_resource_ids: vec![]
 									},
-									&cppt_meta.core_info,
+									&cppt_meta,
 									&glacier_bin1::game::fl::STemplateEntityBlueprint {
 										sub_type: 0,
 										root_entity_index: 0,
@@ -156,7 +156,7 @@ impl Intellisense {
 										source_resource_id: Default::default(),
 										external_scene_runtime_resource_ids: vec![]
 									},
-									&cppt_meta.core_info,
+									&cppt_meta,
 									false
 								)?
 							))
@@ -203,7 +203,7 @@ impl Intellisense {
 										external_scene_type_indices_in_resource_header: vec![],
 										property_overrides: vec![]
 									},
-									&cppt_meta.core_info,
+									&cppt_meta,
 									&glacier_bin1::game::h1::STemplateEntityBlueprint {
 										sub_type: 0,
 										root_entity_index: 0,
@@ -214,7 +214,7 @@ impl Intellisense {
 										output_pin_forwardings: vec![],
 										override_deletes: vec![]
 									},
-									&cppt_meta.core_info,
+									&cppt_meta,
 									false
 								)?
 							))
@@ -261,7 +261,7 @@ impl Intellisense {
 										external_scene_type_indices_in_resource_header: vec![],
 										property_overrides: vec![]
 									},
-									&cppt_meta.core_info,
+									&cppt_meta,
 									&glacier_bin1::game::$game::STemplateEntityBlueprint {
 										sub_type: 0,
 										root_entity_index: 0,
@@ -274,7 +274,7 @@ impl Intellisense {
 										pin_connection_overrides: vec![],
 										pin_connection_override_deletes: vec![]
 									},
-									&cppt_meta.core_info,
+									&cppt_meta,
 									false
 								)?
 							))
@@ -315,7 +315,6 @@ impl Intellisense {
 
 		let (matb_meta, matb_data) = game.extract_latest_resource(
 			matt_meta
-				.core_info
 				.references
 				.iter()
 				.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "MATB"))
@@ -325,7 +324,7 @@ impl Intellisense {
 
 		self.matt_properties.pin().insert(
 			matt,
-			MaterialEntity::parse(&matt_data, &matt_meta.core_info, &matb_data, &matb_meta.core_info)?
+			MaterialEntity::parse(&matt_data, &matt_meta, &matb_data, &matb_meta)?
 				.overrides
 				.into_iter()
 				.map(|(x, y)| (x.into(), y))
@@ -402,7 +401,6 @@ impl Intellisense {
 							&& ty == "ASET"
 						{
 							game.extract_latest_metadata(targeted.factory.resource)?
-								.core_info
 								.references
 								.into_iter()
 								.rev()
@@ -440,7 +438,6 @@ impl Intellisense {
 												for entry in glacier_bin1::deserialize::<glacier_bin1::game::$game::SControlTypeInfo>(
 													&game.extract_latest_resource(
 														game.extract_latest_metadata(factory)?
-															.core_info
 															.references
 															.into_iter()
 															.find(|x| {
@@ -616,7 +613,6 @@ impl Intellisense {
 										let ecpb_data = game
 											.extract_latest_resource(
 												game.extract_latest_metadata(factory)?
-													.core_info
 													.references
 													.into_iter()
 													.find(|x| {
@@ -692,7 +688,6 @@ impl Intellisense {
 										let aibb_data = game
 											.extract_latest_resource(
 												game.extract_latest_metadata(factory)?
-													.core_info
 													.references
 													.into_iter()
 													.find(|x| {
@@ -807,7 +802,6 @@ impl Intellisense {
 			&& ty == "ASET"
 		{
 			game.extract_latest_metadata(targeted.factory.resource)?
-				.core_info
 				.references
 				.into_iter()
 				.rev()
@@ -843,7 +837,6 @@ impl Intellisense {
 								for entry in glacier_bin1::deserialize::<glacier_bin1::game::$game::SControlTypeInfo>(
 									&game.extract_latest_resource(
 										game.extract_latest_metadata(factory)?
-											.core_info
 											.references
 											.into_iter()
 											.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "UICB"))
@@ -1019,7 +1012,6 @@ impl Intellisense {
 						let ecpb_data = game
 							.extract_latest_resource(
 								game.extract_latest_metadata(factory)?
-									.core_info
 									.references
 									.into_iter()
 									.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "ECPB"))
@@ -1085,7 +1077,6 @@ impl Intellisense {
 						let aibb_data = game
 							.extract_latest_resource(
 								game.extract_latest_metadata(factory)?
-									.core_info
 									.references
 									.into_iter()
 									.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "AIBB"))
@@ -1214,7 +1205,6 @@ impl Intellisense {
 				&& ty == "ASET"
 			{
 				game.extract_latest_metadata(targeted.factory.resource)?
-					.core_info
 					.references
 					.into_iter()
 					.rev()
@@ -1257,7 +1247,6 @@ impl Intellisense {
 											&game
 												.extract_latest_resource(
 													game.extract_latest_metadata(factory)?
-														.core_info
 														.references
 														.into_iter()
 														.find(|x| {
@@ -1318,7 +1307,6 @@ impl Intellisense {
 							let wswt_meta = game.extract_latest_metadata(factory)?;
 
 							let dswb_hash = wswt_meta
-								.core_info
 								.references
 								.into_iter()
 								.find(|x| {
@@ -1399,7 +1387,6 @@ impl Intellisense {
 							let wsgt_meta = game.extract_latest_metadata(factory)?;
 
 							let wsgb_hash = wsgt_meta
-								.core_info
 								.references
 								.into_iter()
 								.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "WSGB"))
@@ -1497,7 +1484,6 @@ impl Intellisense {
 			&& ty == "ASET"
 		{
 			game.extract_latest_metadata(targeted.factory.resource)?
-				.core_info
 				.references
 				.into_iter()
 				.rev()
@@ -1521,7 +1507,6 @@ impl Intellisense {
 			&& ty == "ASEB"
 		{
 			game.extract_latest_metadata(targeted.blueprint)?
-				.core_info
 				.references
 				.into_iter()
 				.map(|x| x.resource)

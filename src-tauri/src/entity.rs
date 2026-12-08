@@ -477,7 +477,6 @@ pub fn get_line_decoration(
 
 	let (locr_meta, locr_data) = game.extract_latest_resource(
 		res_meta
-			.core_info
 			.references
 			.first()
 			.context("No LOCR dependency on LINE")?
@@ -502,7 +501,7 @@ pub fn get_line_decoration(
 
 				locr.convert(
 					&locr_data,
-					to_string(&RpkgResourceMeta::from_resource_metadata(locr_meta.to_owned(), false))?
+					to_string(&RpkgResourceMeta::from_resource_metadata(locr_meta.to_owned().to_extended(&locr_data, game.version())?, false))?
 				)
 				.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 			} {
@@ -762,13 +761,11 @@ pub fn get_decorations(
 		.is_some_and(|ty| ty == "MATT")
 		&& let Some(mati) = game
 			.extract_latest_metadata(sub_entity.factory.resource)?
-			.core_info
 			.references
 			.into_iter()
 			.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "MATI"))
 		&& let Some(mate) = game
 			.extract_latest_metadata(mati.resource)?
-			.core_info
 			.references
 			.into_iter()
 			.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "MATE"))

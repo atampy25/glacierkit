@@ -1554,7 +1554,6 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 					};
 
 					let blueprint = &temp_meta
-						.core_info
 						.references
 						.get(blueprint_index_in_resource_header as usize)
 						.context("Blueprint referenced in factory does not exist in dependencies")?
@@ -1630,7 +1629,6 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 					};
 
 					let blueprint = &cppt_meta
-						.core_info
 						.references
 						.get(blueprint_index_in_resource_header as usize)
 						.context("Blueprint referenced in factory does not exist in dependencies")?
@@ -1677,7 +1675,6 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 				"ASET" => {
 					let blueprint = game
 						.extract_latest_metadata(file)?
-						.core_info
 						.references
 						.into_iter()
 						.next_back()
@@ -1725,7 +1722,6 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 				"UICT" => {
 					let blueprint = game
 						.extract_latest_metadata(file)?
-						.core_info
 						.references
 						.into_iter()
 						.next_back()
@@ -1773,7 +1769,6 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 				"MATT" => {
 					let blueprint = game
 						.extract_latest_metadata(file)?
-						.core_info
 						.references
 						.into_iter()
 						.find(|dep| game.resource_type(dep.resource).is_some_and(|ty| ty == "MATB"))
@@ -1821,7 +1816,6 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 				"WSWT" => {
 					let blueprint = game
 						.extract_latest_metadata(file)?
-						.core_info
 						.references
 						.into_iter()
 						.find(|x| {
@@ -1872,7 +1866,6 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 				"ECPT" => {
 					let blueprint = game
 						.extract_latest_metadata(file)?
-						.core_info
 						.references
 						.into_iter()
 						.find(|dep| game.resource_type(dep.resource).is_some_and(|ty| ty == "ECPB"))
@@ -1920,7 +1913,6 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 				"AIBX" => {
 					let blueprint = game
 						.extract_latest_metadata(file)?
-						.core_info
 						.references
 						.into_iter()
 						.find(|dep| game.resource_type(dep.resource).is_some_and(|ty| ty == "AIBB"))
@@ -1968,7 +1960,6 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 				"WSGT" => {
 					let blueprint = game
 						.extract_latest_metadata(file)?
-						.core_info
 						.references
 						.into_iter()
 						.find(|dep| game.resource_type(dep.resource).is_some_and(|ty| ty == "WSGB"))
@@ -2044,7 +2035,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 		} else if resource_type == "WWEV" {
 			let (wwev_meta, wwev_data) = game.extract_latest_resource(file)?;
 
-			let wwev = WwiseEvent::parse(game.version(), &wwev_data, &wwev_meta.core_info)?;
+			let wwev = WwiseEvent::parse(game.version(), &wwev_data, &wwev_meta)?;
 
 			let entity_id = random_entity_id();
 
@@ -2278,7 +2269,7 @@ pub async fn add_project_file_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 			let name = if let Some(game) = app_state.game.load().as_ref() {
 				let game = app_state.intellisense_game(game);
 				let (wwev_meta, wwev_data) = game.extract_latest_resource(wwev_id)?;
-				let wwev = WwiseEvent::parse(game.version(), &wwev_data, &wwev_meta.core_info)?;
+				let wwev = WwiseEvent::parse(game.version(), &wwev_data, &wwev_meta)?;
 				wwev.name
 			} else {
 				wwev_id.to_string()

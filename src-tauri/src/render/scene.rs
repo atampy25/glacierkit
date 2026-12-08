@@ -240,7 +240,7 @@ fn process_texture(world: &mut World, text: RuntimeID) -> Handle<Image> {
 					let mut texture = TextureMap::from_memory(&res_data, game.version().into())
 						.context("Couldn't process texture data")?;
 
-					if full_res && let Some(texd_depend) = res_meta.core_info.references.first() {
+					if full_res && let Some(texd_depend) = res_meta.references.first() {
 						let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
 						let mipblock = MipblockData::from_memory(&texd_data, game.version().into())
 							.context("Couldn't process TEXD data")?;
@@ -307,7 +307,7 @@ fn process_specular_texture(world: &mut World, text: RuntimeID) -> (Handle<Image
 							let mut texture = TextureMap::from_memory(&res_data, game.version().into())
 								.context("Couldn't process texture data")?;
 
-							if full_res && let Some(texd_depend) = res_meta.core_info.references.first() {
+							if full_res && let Some(texd_depend) = res_meta.references.first() {
 								let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
 								let mipblock = MipblockData::from_memory(&texd_data, game.version().into())
 									.context("Couldn't process TEXD data")?;
@@ -349,7 +349,7 @@ fn process_specular_texture(world: &mut World, text: RuntimeID) -> (Handle<Image
 							let mut texture = TextureMap::from_memory(&res_data, game.version().into())
 								.context("Couldn't process texture data")?;
 
-							if let Some(texd_depend) = res_meta.core_info.references.first() {
+							if let Some(texd_depend) = res_meta.references.first() {
 								let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
 								let mipblock = MipblockData::from_memory(&texd_data, game.version().into())
 									.context("Couldn't process TEXD data")?;
@@ -418,7 +418,7 @@ fn process_material(
 				return world.get_asset_server().add(Color::srgb_u8(255, 0, 0).into());
 			};
 
-			let Ok(material) = MaterialInstance::parse(&res_data, &res_meta.core_info) else {
+			let Ok(material) = MaterialInstance::parse(&res_data, &res_meta) else {
 				return world.get_asset_server().add(Color::srgb_u8(255, 0, 0).into());
 			};
 
@@ -910,7 +910,6 @@ fn process_prim(
 					});
 
 					let material = if let Some(material_id) = res_meta
-						.core_info
 						.references
 						.get(obj.prim_mesh().prim_object.material_id as usize)
 						.map(|x| x.resource)
