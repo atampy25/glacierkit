@@ -688,8 +688,12 @@ nesting::nest! {
 				RemoveAdditionalMod { path: PathBuf },
 				ChangeColourblindMode { value: bool },
 				ChangeEditorConnection { value: bool },
-				ChangeSMFIntegration { value: bool },
+				ChangeSMFIntegration { value: bool }
+			}
 
+			ProjectSettings(ProjectSettingsEvent)
+			pub enum ProjectSettingsEvent {
+				Initialise,
 				ChangeProjectSettings { settings: ProjectSettings }
 			}
 
@@ -1118,8 +1122,11 @@ nesting::nest! {
 				Initialise {
 					game_installs: Vec<GameInstall>,
 					settings: SettingsInner
-				},
+				}
+			}
 
+			ProjectSettings(ProjectSettingsRequest)
+			pub enum ProjectSettingsRequest {
 				ChangeProjectSettings {
 					settings: ProjectSettings
 				}

@@ -1462,7 +1462,9 @@ pub async fn load_game_files(app: &AppHandle) -> Result<()> {
 				.filter(|(_, _, enum_variants)| enum_variants.is_none())
 				.filter_map(|(ty, shape, _)| {
 					shape
-						.and_then(|shape| serde_json::from_str::<Value>(&facet_json_schema::schema_for_shape(shape)).ok())
+						.and_then(|shape| {
+							serde_json::from_str::<Value>(&facet_json_schema::schema_for_shape(shape)).ok()
+						})
 						.map(|schema| ((*ty).to_owned(), schema))
 				})
 				.collect()

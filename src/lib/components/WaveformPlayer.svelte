@@ -4,8 +4,7 @@
 	import { v4 } from "uuid"
 	import WaveSurfer from "wavesurfer.js"
 	import Hover from "wavesurfer.js/dist/plugins/hover.esm.js"
-	import Play from "carbon-icons-svelte/lib/Play.svelte"
-	import Pause from "carbon-icons-svelte/lib/Pause.svelte"
+	import { Play, Pause } from "carbon-icons-svelte"
 
 	export let src: string
 

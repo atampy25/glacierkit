@@ -250,6 +250,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@ibm/telemetry-js@npm:^1.10.2":
+  version: 1.12.0
+  resolution: "@ibm/telemetry-js@npm:1.12.0"
+  bin:
+    ibmtelemetry: dist/collect.js
+  checksum: 2434067c46a82006fcc1f7870f75f0510c28c329d581c541ff8d97f96094f967ce0738bacf595fb55f00cc5b0b23def52a70fd228218e84fe51acb50595010f8
+  languageName: node
+  linkType: hard
+
 "@img/colour@npm:^1.0.0":
   version: 1.1.0
   resolution: "@img/colour@npm:1.1.0"
@@ -1711,19 +1720,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"carbon-components-svelte@npm:^0.82.7":
-  version: 0.82.7
-  resolution: "carbon-components-svelte@npm:0.82.7"
+"carbon-components-svelte@npm:^0.114.11":
+  version: 0.114.11
+  resolution: "carbon-components-svelte@npm:0.114.11"
   dependencies:
-    flatpickr: "npm:4.6.9"
-  checksum: 096d31a4fa4fe1a12ba5c9d0d35d6334b74953d6491cea76d24f7be5b486c340a5060fdb98cb4eeff5a6d09f3cb696af7dcc2eedd33fe80e1569c6dc87ba5215
+    "@ibm/telemetry-js": "npm:^1.10.2"
+  checksum: 9f8397562ffba56c61022a8b7cb78f17851f61528a6c575f4cc514d39f893fdfb8281cd0457f11fd7c07ecfa63fe475906c37d68290b8171c2fb752edaeaaf44
   languageName: node
   linkType: hard
 
-"carbon-icons-svelte@npm:^12.4.2":
-  version: 12.4.2
-  resolution: "carbon-icons-svelte@npm:12.4.2"
-  checksum: 12421226b667397cd62110d5d8dc144473bbaba3193059c684ff7a40889f5f4d960a92c4712cc7aecea3b1e826f1c1b05538a238e6fd6512d7772616eb9f1b20
+"carbon-icons-svelte@npm:^13.18.2":
+  version: 13.18.2
+  resolution: "carbon-icons-svelte@npm:13.18.2"
+  checksum: e24c5d8c8b59050f322749fdf565985372d9fbfc36019f004938fd5a9d08bdf4a61df7f432ad692cc698b87f85e3db9f2fd6a30c8be57fd530f8f4c1a140a8e4
   languageName: node
   linkType: hard
 
@@ -2349,13 +2358,6 @@ __metadata:
     flatted: "npm:^3.2.9"
     keyv: "npm:^4.5.4"
   checksum: 2c59d93e9faa2523e4fda6b4ada749bed432cfa28c8e251f33b25795e426a1c6dbada777afb1f74fcfff33934fdbdea921ee738fcc33e71adc9d6eca984a1cfc
-  languageName: node
-  linkType: hard
-
-"flatpickr@npm:4.6.9":
-  version: 4.6.9
-  resolution: "flatpickr@npm:4.6.9"
-  checksum: 9301fbd14ebfe550b532119d2bf1f208bb057faf50ddc1cef8019371061f9d4d86492673ea4df60bc1b3d755494a7d08e63903b514a3fcf2215356c8676816d3
   languageName: node
   linkType: hard
 
@@ -3167,8 +3169,8 @@ __metadata:
     "@typescript-eslint/eslint-plugin": "npm:^8.59.2"
     "@typescript-eslint/parser": "npm:^8.59.2"
     autoprefixer: "npm:^10.4.16"
-    carbon-components-svelte: "npm:^0.82.7"
-    carbon-icons-svelte: "npm:^12.4.2"
+    carbon-components-svelte: "npm:^0.114.11"
+    carbon-icons-svelte: "npm:^13.18.2"
     decimal.js: "npm:^10.4.3"
     env-cmd: "npm:^10.1.0"
     eslint: "npm:^10.3.0"

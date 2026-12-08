@@ -5,7 +5,7 @@
 	import type { EntityTreeRequest, PastableTemplateCategory, RefProxy, SearchQuery } from "$lib/bindings"
 	import { Modal } from "carbon-components-svelte"
 	import { event, game } from "$lib/utils"
-	import Filter from "carbon-icons-svelte/lib/Filter.svelte"
+	import { Filter } from "carbon-icons-svelte"
 	import { changeReferenceToLocalEntity, genRandHex, getReferencedLocalEntity } from "./utils"
 	import { trackEvent } from "$lib/utils"
 	import HighlightMonaco from "./HighlightMonaco.svelte"

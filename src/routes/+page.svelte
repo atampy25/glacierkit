@@ -1,10 +1,7 @@
 <script lang="ts">
 	import FileBrowser from "$lib/tools/FileBrowser.svelte"
-	import Settings from "$lib/tools/Settings.svelte"
+	import AppSettings from "$lib/tools/AppSettings.svelte"
 	import { event, typedEntries } from "$lib/utils"
-	import Folders from "carbon-icons-svelte/lib/Folders.svelte"
-	import Box from "carbon-icons-svelte/lib/Box.svelte"
-	import SettingsIcon from "carbon-icons-svelte/lib/Settings.svelte"
 	import GameBrowser from "$lib/tools/GameBrowser.svelte"
 	import ToolButton from "$lib/components/ToolButton.svelte"
 	import { Button, ToastNotification } from "carbon-components-svelte"
@@ -12,25 +9,22 @@
 	import { listen } from "@tauri-apps/api/event"
 	import type { Announcement, EditorType, Request } from "$lib/bindings"
 	import { Splitpanes, Pane } from "svelte-splitpanes"
-	import Close from "carbon-icons-svelte/lib/Close.svelte"
-	import Save from "carbon-icons-svelte/lib/Save.svelte"
 	import NilEditor from "$lib/editors/nil/NilEditor.svelte"
 	import TextEditor from "$lib/editors/text/TextEditor.svelte"
 	import EntityEditor from "$lib/editors/entity/EntityEditor.svelte"
-	import TextSelection from "carbon-icons-svelte/lib/TextSelection.svelte"
 	import TextTransformer from "$lib/tools/TextTransformer.svelte"
 	import { shortcut } from "$lib/shortcut"
 	import { SortableList } from "@jhubbardsf/svelte-sortablejs"
-	import Idea from "carbon-icons-svelte/lib/Idea.svelte"
 	import ResourceOverviewEditor from "$lib/editors/resourceoverview/ResourceOverviewEditor.svelte"
 	import { trackEvent } from "$lib/utils"
 	import RepositoryPatchEditor from "$lib/editors/repositorypatch/RepositoryPatchEditor.svelte"
 	import UnlockablesPatchEditor from "$lib/editors/unlockablespatch/UnlockablesPatchEditor.svelte"
-	import Search from "carbon-icons-svelte/lib/Search.svelte"
 	import ContentSearch from "$lib/tools/ContentSearch.svelte"
 	import ContentSearchResultsEditor from "$lib/editors/contentsearchresults/ContentSearchResultsEditor.svelte"
 	import { open, confirm } from "@tauri-apps/plugin-dialog"
 	import { help } from "$lib/helpray"
+	import { Search, Idea, Close, Save, Box, Folders, TextSelection, Settings as SettingsIcon, BuildImage as ProjectSettingsIcon } from "carbon-icons-svelte"
+	import ProjectSettings from "$lib/tools/ProjectSettings.svelte"
 
 	const hints = [
 		"You can switch between tabs with Ctrl-PageUp and Ctrl-PageDown (or Ctrl-Tab and Ctrl-Shift-Tab).",
@@ -90,11 +84,17 @@
 			component: TextTransformer,
 			helptext: "Perform various operations on text, such as generating UUIDs and calculating hashes."
 		},
-		Settings: {
-			name: "Settings",
+		ProjectSettings: {
+			name: "Project settings",
+			icon: ProjectSettingsIcon,
+			component: ProjectSettings,
+			helptext: "Configure project settings."
+		},
+		AppSettings: {
+			name: "GlacierKit settings",
 			icon: SettingsIcon,
-			component: Settings,
-			helptext: "Configure GlacierKit and project settings."
+			component: AppSettings,
+			helptext: "Configure GlacierKit settings."
 		}
 	} as const
 
@@ -163,7 +163,7 @@
 									break
 
 								case "settings":
-									void toolComponents.Settings.handleRequest?.(request.data.data)
+									void toolComponents.AppSettings.handleRequest?.(request.data.data)
 									break
 
 								case "gameBrowser":
@@ -172,6 +172,10 @@
 
 								case "contentSearch":
 									void toolComponents.ContentSearch.handleRequest?.(request.data.data)
+									break
+
+								case "projectSettings":
+									void toolComponents.ProjectSettings.handleRequest?.(request.data.data)
 									break
 
 								default:
@@ -627,7 +631,7 @@
 						</SortableList>
 						{#each tabs as tab (tab.id)}
 							<div class="flex-grow" class:hidden={activeTab !== tab.id}>
-								<svelte:component this={tab.editor} bind:this={tabComponents[tab.id]} id={tab.id} />
+								<tab.editor bind:this={tabComponents[tab.id]} id={tab.id} />
 							</div>
 						{/each}
 						{#if !activeTab}
@@ -665,7 +669,7 @@
 															})
 														}}
 													>
-														<div slot="subtitle">{@html announcement.description}</div>
+														<div slot="subtitleChildren">{@html announcement.description}</div>
 													</ToastNotification>
 												</div>
 											{/if}

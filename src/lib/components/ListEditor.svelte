@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { Button, ComposedModal, ModalHeader, ModalBody, ModalFooter, TextInput } from "carbon-components-svelte"
-
-	import CloseOutline from "carbon-icons-svelte/lib/CloseOutline.svelte"
-	import AddAlt from "carbon-icons-svelte/lib/AddAlt.svelte"
+	import { CloseOutline, AddAlt } from "carbon-icons-svelte"
 
 	import { createEventDispatcher } from "svelte"
 

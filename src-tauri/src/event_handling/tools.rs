@@ -44,8 +44,9 @@ use crate::{
 	general::{EMPTY_ID, REPO_ID, initialise_app, load_game_files, open_file, open_in_editor},
 	model::{
 		AppSettings, AppState, ContentSearchEvent, EditorData, EditorState, EditorType, FileBrowserEvent,
-		GameBrowserEntry, GameBrowserEvent, GameBrowserRequest, GlobalRequest, Hash, Request, SearchFilter, SearchSort,
-		SettingsEvent, SettingsRequest, TabRequest, TabRequestData, ToolEvent, ToolRequest
+		GameBrowserEntry, GameBrowserEvent, GameBrowserRequest, GlobalRequest, Hash, ProjectSettingsEvent,
+		ProjectSettingsRequest, Request, SearchFilter, SearchSort, SettingsEvent, SettingsRequest, TabRequest,
+		TabRequestData, ToolEvent, ToolRequest
 	},
 	ores_repo::UnlockableItem,
 	send_notification, send_request, start_progress, start_task, task_progress
@@ -1663,12 +1664,26 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 			SettingsEvent::ChangeSMFIntegration { value } => {
 				app_settings.set_smf_integration(value)?;
 			}
+		},
 
-			SettingsEvent::ChangeProjectSettings { settings } => {
+		ToolEvent::ProjectSettings(event) => match event {
+			ProjectSettingsEvent::Initialise => {
+				if let Some(project) = app_state.project.load().as_ref() {
+					send_request(
+						&app,
+						Request::Tool(ToolRequest::ProjectSettings(
+							ProjectSettingsRequest::ChangeProjectSettings {
+								settings: (*project.settings.load_full()).to_owned()
+							}
+						))
+					)?;
+				}
+			}
+
+			ProjectSettingsEvent::ChangeProjectSettings { settings } => {
 				if let Some(project) = app_state.project.load().as_ref() {
 					project.settings.store(settings.into());
 					project.save()?;
-					project.background_deploy(app);
 				}
 			}
 		},

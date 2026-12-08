@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { event } from "$lib/utils"
-	import type { GameInstall, ProjectSettings, SettingsRequest } from "$lib/bindings"
-	import { Checkbox, TooltipIcon, TileGroup, RadioTile, Button, TextInput } from "carbon-components-svelte"
+	import type { GameInstall, SettingsRequest } from "$lib/bindings"
+	import { Checkbox, TooltipIcon, TileGroup, RadioTile, Button } from "carbon-components-svelte"
 	import { onMount } from "svelte"
-	import Information from "carbon-icons-svelte/lib/Information.svelte"
-	import Close from "carbon-icons-svelte/lib/Close.svelte"
-	import ListEditor from "$lib/components/ListEditor.svelte"
+	import { Information, Close } from "carbon-icons-svelte"
 	import { help } from "$lib/helpray"
 	import { open } from "@tauri-apps/plugin-dialog"
 
@@ -23,14 +21,9 @@
 				additionalMods = request.data.settings.additionalMods
 				break
 
-			case "changeProjectSettings":
-				projectLoaded = true
-				projectSettings = request.data.settings
-				break
-
-			default:
-				request satisfies never
-				break
+			// default:
+			// 	request satisfies never
+			// 	break
 		}
 	}
 
@@ -104,9 +97,6 @@
 	let editorConnectionEnabled = true
 	let smfIntegration = true
 
-	let projectLoaded = false
-	let projectSettings: ProjectSettings = { modOptions: {} }
-
 	let gameInstalls: GameInstall[] = []
 	let selectedGameInstall: string | null = null
 	let customGamePaths: string[] = []
@@ -119,47 +109,44 @@
 	}
 </script>
 
-<div
-	class="w-full h-full p-6 overflow-x-hidden overflow-y-auto"
-	use:help={{ title: "Settings", description: "This panel lets you modify GlacierKit's settings. Some settings are GlacierKit-wide, while others are project-specific." }}
->
+<div class="w-full h-full p-6 overflow-x-hidden overflow-y-auto" use:help={{ title: "GlacierKit settings", description: "This panel lets you modify GlacierKit's settings." }}>
 	<h4>GlacierKit settings</h4>
-	<div class="flex items-center gap-2">
+	<div class="mt-2 flex items-center gap-2">
 		<div class="flex-shrink">
 			<Checkbox checked={colourblind} on:change={changeColourblind} labelText="Use non-colour contrast" />
 		</div>
 		<TooltipIcon icon={Information}>
-			<span slot="tooltipText" style="font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.5rem">
+			<span slot="tooltipChildren" style="font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.5rem">
 				Will use text features like italics and strikethrough in addition to colour to mark contrast.
 			</span>
 		</TooltipIcon>
 	</div>
-	<div class="flex items-center gap-2">
+	<div class="mt-1 flex items-center gap-2">
 		<div class="flex-shrink">
 			<Checkbox checked={editorConnectionEnabled} on:change={changeEditorConnectionEnabled} labelText="Enable editor connection" />
 		</div>
 		<TooltipIcon icon={Information}>
-			<span slot="tooltipText" style="font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.5rem">
+			<span slot="tooltipChildren" style="font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.5rem">
 				By default, GlacierKit connects automatically to the SDK editor and syncs any changes you make. If you don't want this, you can disable the editor connection.
 			</span>
 		</TooltipIcon>
 	</div>
-	<div class="flex items-center gap-2">
+	<div class="mt-1 flex items-center gap-2">
 		<div class="flex-shrink">
 			<Checkbox checked={smfIntegration} on:change={changeSMFIntegration} labelText="Enable SMF integration" />
 		</div>
 		<TooltipIcon icon={Information}>
-			<span slot="tooltipText" style="font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.5rem">
+			<span slot="tooltipChildren" style="font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.5rem">
 				Deploys your mod internally to allow GlacierKit to read and understand your mod's files, enabling features like intellisense to work with custom resources.
 			</span>
 		</TooltipIcon>
 	</div>
 
-	<div class="mt-2">
+	<div class="mt-4 mb-1">
 		<div class="flex items-center gap-2">
 			<p>Additional mods</p>
 			<TooltipIcon icon={Information}>
-				<span slot="tooltipText" style="font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.5rem">
+				<span slot="tooltipChildren" style="font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.5rem">
 					Extra mod folders to include when deploying with the SMF integration. These mods are deployed before the current project.
 				</span>
 			</TooltipIcon>
@@ -218,8 +205,8 @@
 		</Button>
 	</div>
 
-	<p class="mt-3">Game</p>
-	<div class="mt-1 flex flex-wrap gap-2">
+	<p class="mt-4">Game</p>
+	<div class="mt-2 flex flex-wrap gap-2">
 		<TileGroup
 			selected={selectedGameInstall || "null"}
 			on:select={async ({ detail }) => {
@@ -307,106 +294,4 @@
 			<RadioTile value="null">No game</RadioTile>
 		</TileGroup>
 	</div>
-
-	<h4 class="mt-4">Project settings</h4>
-	{#if projectLoaded}
-		<h5 class="mt-2 mb-2">Mod options</h5>
-		{#each Object.entries(projectSettings.modOptions).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })) as [id, val] (id)}
-			{#if val.type === "boolean"}
-				<Checkbox
-					checked={val.value}
-					on:check={async ({ detail }) => {
-						projectSettings.modOptions[id].value = detail
-						await event({
-							type: "tool",
-							data: {
-								type: "settings",
-								data: {
-									type: "changeProjectSettings",
-									data: { settings: projectSettings }
-								}
-							}
-						})
-					}}
-					labelText={id}
-				/>
-			{:else if val.type === "string"}
-				<TextInput
-					value={val.value}
-					on:change={async ({ detail }) => {
-						projectSettings.modOptions[id].value = String(detail)
-						await event({
-							type: "tool",
-							data: {
-								type: "settings",
-								data: {
-									type: "changeProjectSettings",
-									data: { settings: projectSettings }
-								}
-							}
-						})
-					}}
-					labelText={id}
-				/>
-			{:else if val.type === "selection"}
-				<TextInput
-					value={val.value}
-					on:change={async ({ detail }) => {
-						projectSettings.modOptions[id].value = String(detail)
-						await event({
-							type: "tool",
-							data: {
-								type: "settings",
-								data: {
-									type: "changeProjectSettings",
-									data: { settings: projectSettings }
-								}
-							}
-						})
-					}}
-					labelText={id}
-				/>
-			{:else if val.type === "number"}
-				<TextInput
-					type="number"
-					value={val.value}
-					on:change={async ({ detail }) => {
-						projectSettings.modOptions[id].value = Number(detail)
-						await event({
-							type: "tool",
-							data: {
-								type: "settings",
-								data: {
-									type: "changeProjectSettings",
-									data: { settings: projectSettings }
-								}
-							}
-						})
-					}}
-					labelText={id}
-				/>
-			{:else if val.type === "color"}
-				<TextInput
-					value={val.value}
-					on:change={async ({ detail }) => {
-						projectSettings.modOptions[id].value = String(detail)
-						await event({
-							type: "tool",
-							data: {
-								type: "settings",
-								data: {
-									type: "changeProjectSettings",
-									data: { settings: projectSettings }
-								}
-							}
-						})
-					}}
-					labelText={id}
-				/>
-			{/if}
-			<br />
-		{/each}
-	{:else}
-		<p>No project loaded</p>
-	{/if}
 </div>

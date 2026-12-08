@@ -775,7 +775,7 @@
 		{#each notifications as [id, { kind, title, subtitle }] (id)}
 			<div in:fly={{ x: 100 }} out:fade animate:flip>
 				<ToastNotification hideCloseButton {kind} {title}>
-					<div slot="subtitle"><pre class="whitespace-pre-wrap">{subtitle}</pre></div>
+					<div slot="subtitleChildren"><pre class="whitespace-pre-wrap">{subtitle}</pre></div>
 				</ToastNotification>
 			</div>
 		{/each}
@@ -798,17 +798,22 @@
 		height: calc(100vh - 3rem - 1.5rem);
 	}
 
+	:global(.bx--tooltip-portal[data-tooltip-type="icon"] .bx--tooltip-portal__content) {
+		background-color: #505050 !important;
+		color: #f4f4f4 !important;
+	}
+
+	:global(.bx--tooltip-portal__caret) {
+		border-bottom-color: #505050 !important;
+	}
+
 	:global(.bx--tooltip__trigger.bx--tooltip--right::after, .bx--tooltip__trigger .bx--assistive-text, .bx--tooltip__trigger + .bx--assistive-text) {
 		background-color: #505050 !important;
 		color: #f4f4f4 !important;
 	}
 
 	:global(.bx--tooltip__trigger.bx--tooltip--right::before) {
-		border-color: rgba(0, 0, 0, 0) #505050 rgba(0, 0, 0, 0) rgba(0, 0, 0, 0) !important;
-	}
-
-	:global(.bx--tooltip__trigger.bx--tooltip--bottom::before, .bx--tooltip__trigger.bx--btn--icon-only--bottom.bx--tooltip--align-center::before) {
-		border-color: rgba(0, 0, 0, 0) rgba(0, 0, 0, 0) #505050 rgba(0, 0, 0, 0) !important;
+		--cds-tooltip-caret-bc: transparent #505050 transparent transparent !important;
 	}
 
 	:global(.splitpanes__splitter) {

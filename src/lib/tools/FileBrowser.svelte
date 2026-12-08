@@ -7,9 +7,8 @@
 	import { Button, Search } from "carbon-components-svelte"
 	import { event, showInFolder } from "$lib/utils"
 	import { open } from "@tauri-apps/plugin-dialog"
-	import FolderAdd from "carbon-icons-svelte/lib/FolderAdd.svelte"
+	import { FolderAdd, Filter } from "carbon-icons-svelte"
 	import { v4 } from "uuid"
-	import Filter from "carbon-icons-svelte/lib/Filter.svelte"
 	import { trackEvent } from "$lib/utils"
 	import { help } from "$lib/helpray"
 

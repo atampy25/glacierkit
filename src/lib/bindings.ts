@@ -1299,6 +1299,22 @@ export type ProjectSettings = {
 	modOptions: { [key in string]: ModOptionValue }
 }
 
+export type ProjectSettingsEvent =
+	| { type: "initialise" }
+	| {
+			type: "changeProjectSettings"
+			data: {
+				settings: ProjectSettings
+			}
+	  }
+
+export type ProjectSettingsRequest = {
+	type: "changeProjectSettings"
+	data: {
+		settings: ProjectSettings
+	}
+}
+
 // A property with a type and a value. Can be marked as post-init.
 export type Property = Property_Serialize | Property_Deserialize
 
@@ -1874,12 +1890,6 @@ export type SettingsEvent =
 				value: boolean
 			}
 	  }
-	| {
-			type: "changeProjectSettings"
-			data: {
-				settings: ProjectSettings
-			}
-	  }
 
 export type SettingsInner = {
 	gamePath: string | null
@@ -1891,20 +1901,13 @@ export type SettingsInner = {
 	seenAnnouncements: string[]
 }
 
-export type SettingsRequest =
-	| {
-			type: "initialise"
-			data: {
-				gameInstalls: GameInstall[]
-				settings: SettingsInner
-			}
-	  }
-	| {
-			type: "changeProjectSettings"
-			data: {
-				settings: ProjectSettings
-			}
-	  }
+export type SettingsRequest = {
+	type: "initialise"
+	data: {
+		gameInstalls: GameInstall[]
+		settings: SettingsInner
+	}
+}
 
 export type StorePlatform = "steam" | "epic" | "gog" | "microsoft"
 
@@ -2053,12 +2056,14 @@ export type ToolEvent =
 	| { type: "fileBrowser"; data: FileBrowserEvent }
 	| { type: "gameBrowser"; data: GameBrowserEvent }
 	| { type: "settings"; data: SettingsEvent }
+	| { type: "projectSettings"; data: ProjectSettingsEvent }
 	| { type: "contentSearch"; data: ContentSearchEvent }
 
 export type ToolRequest =
 	| { type: "fileBrowser"; data: FileBrowserRequest }
 	| { type: "gameBrowser"; data: GameBrowserRequest }
 	| { type: "settings"; data: SettingsRequest }
+	| { type: "projectSettings"; data: ProjectSettingsRequest }
 	| { type: "contentSearch"; data: ContentSearchRequest }
 
 export type Transform = Transform_Serialize | Transform_Deserialize

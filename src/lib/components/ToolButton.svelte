@@ -1,15 +1,22 @@
 <script lang="ts">
 	import { help } from "$lib/helpray"
-	import type { ComponentType, SvelteComponent } from "svelte"
+	import type { Component } from "svelte"
 
-	export let tooltip = ""
-	export let icon: ComponentType<SvelteComponent>
-	export let selected = false
-	export let helptext: string | null = null
+	let {
+		tooltip = "",
+		icon: Icon,
+		selected = false,
+		helptext = null
+	}: {
+		tooltip: string
+		icon: Component
+		selected: boolean
+		helptext: string | null
+	} = $props()
 
-	export let id = "tooltip-" + Math.random().toString(36)
+	const id = "tooltip-" + Math.random().toString(36)
 
-	let hidden = false
+	let hidden = $state(false)
 </script>
 
 <svelte:window
@@ -38,7 +45,7 @@
 	use:help={{ title: tooltip, description: helptext || "A tool." }}
 >
 	<span {id} class="bx--assistive-text">{tooltip}</span>
-	<svelte:component this={icon} size={22} />
+	<Icon size={22} />
 </div>
 
 <style>
@@ -50,7 +57,7 @@
 		fill: white !important;
 	}
 
-	.bx--tooltip__trigger {
+	.bx--tooltip__trigger.tool-button {
 		display: flex !important;
 		overflow: unset !important;
 		align-items: unset !important;
@@ -58,9 +65,10 @@
 		padding-top: 1rem !important;
 		padding-bottom: 1rem !important;
 		font-size: unset !important;
+		width: unset !important;
 	}
 
-	.bx--tooltip__trigger:hover {
+	.bx--tooltip__trigger.tool-button:hover {
 		@apply bg-neutral-700;
 	}
 </style>

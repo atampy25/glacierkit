@@ -3,11 +3,7 @@
 	import { createEventDispatcher, onDestroy, onMount } from "svelte"
 	import WaveSurfer from "wavesurfer.js"
 	import Hover from "wavesurfer.js/dist/plugins/hover.esm.js"
-	import Play from "carbon-icons-svelte/lib/Play.svelte"
-	import Pause from "carbon-icons-svelte/lib/Pause.svelte"
-	import SkipForward from "carbon-icons-svelte/lib/SkipForward.svelte"
-	import SkipBack from "carbon-icons-svelte/lib/SkipBack.svelte"
-	import Download from "carbon-icons-svelte/lib/Download.svelte"
+	import { Play, Pause, SkipForward, SkipBack, Download } from "carbon-icons-svelte"
 
 	export let src: [string, string | null][]
 

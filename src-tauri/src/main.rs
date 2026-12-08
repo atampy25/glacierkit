@@ -67,8 +67,8 @@ use crate::{
 		AppSettings, AppState, ContentSearchResultsEvent, ContentSearchResultsRequest, EditorConnectionEvent,
 		EditorData, EditorEventData, EditorRequest, EditorRequestData, EntityEditorRequest, EntityMetadataRequest,
 		EntityMonacoRequest, EntityTreeRequest, Event, FileBrowserRequest, GlobalEvent, GlobalRequest, JsonPatchType,
-		Request, SceneRendererEvent, SettingsRequest, TabRequest, TabRequestData, TextEditorEvent, TextEditorRequest,
-		TextFileType, ToolRequest
+		ProjectSettingsRequest, Request, SceneRendererEvent, TabRequest, TabRequestData, TextEditorEvent,
+		TextEditorRequest, TextFileType, ToolRequest
 	},
 	project::Project
 };
@@ -599,9 +599,11 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 
 				send_request(
 					&app,
-					Request::Tool(ToolRequest::Settings(SettingsRequest::ChangeProjectSettings {
-						settings: (*project.settings.load_full()).to_owned()
-					}))
+					Request::Tool(ToolRequest::ProjectSettings(
+						ProjectSettingsRequest::ChangeProjectSettings {
+							settings: (*project.settings.load_full()).to_owned()
+						}
+					))
 				)?;
 
 				send_request(

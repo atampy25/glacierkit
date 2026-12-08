@@ -32,7 +32,8 @@ use crate::{
 	Notification, NotificationKind, finish_task,
 	game::{GameFiles, NotificationDiagnostics},
 	model::{
-		AppSettings, FileBrowserRequest, FileDiagnostic, FileDiagnosticSeverity, Request, SettingsRequest, ToolRequest
+		AppSettings, FileBrowserRequest, FileDiagnostic, FileDiagnosticSeverity, ProjectSettingsRequest, Request,
+		ToolRequest
 	},
 	send_notification, send_request, start_task
 };
@@ -449,9 +450,11 @@ impl Project {
 
 		send_request(
 			app,
-			Request::Tool(ToolRequest::Settings(SettingsRequest::ChangeProjectSettings {
-				settings: (**self.settings.load()).to_owned()
-			}))
+			Request::Tool(ToolRequest::ProjectSettings(
+				ProjectSettingsRequest::ChangeProjectSettings {
+					settings: (**self.settings.load()).to_owned()
+				}
+			))
 		)
 		.map_err(|e| eyre::eyre!("{e:?}"))?;
 
@@ -634,14 +637,15 @@ impl Project {
 						if let Some(e) = &deploy_error {
 							let error_text = format!("{e:?}");
 							let error_text =
-								lazy_regex::regex_replace_all!(r"^ *Location:\r?\n.*\r?\n\r?\n"m, &error_text, "");
+								lazy_regex::regex_replace_all!(r"^ *Location:\r?\n.*(\r?\n\r?\n|$)"m, &error_text, "")
+									.trim();
 
 							let _ = send_notification(
 								&app,
 								Notification {
 									kind: NotificationKind::Error,
 									title: "Mod failed to deploy".into(),
-									subtitle: error_text.to_string()
+									subtitle: error_text.into()
 								}
 							);
 
@@ -651,7 +655,7 @@ impl Project {
 								{
 									let diag = FileDiagnostic {
 										severity: FileDiagnosticSeverity::Error,
-										message: error_text.to_string()
+										message: error_text.into()
 									};
 
 									if let Some((_, diags)) = diagnostics.iter_mut().find(|(p, _)| p == entry.path()) {

@@ -10,7 +10,17 @@
 </script>
 
 <div class="flex gap-x-2">
-	<Search {size} {...rest} bind:value={query.data} on:input on:change on:clear />
+	<Search
+		{size}
+		{...rest}
+		bind:value={query.data}
+		on:input
+		on:change
+		on:clear
+		on:search={(e) => {
+			dispatch("change", e.detail)
+		}}
+	/>
 	{#if query.type === "raw"}
 		<Button
 			size={(

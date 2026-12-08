@@ -9,7 +9,7 @@
 	import { help } from "$lib/helpray"
 	import * as clipboard from "@tauri-apps/plugin-clipboard-manager"
 	import { isEqual, escapeRegExp } from "lodash"
-	import DocumentExport from "carbon-icons-svelte/lib/DocumentExport.svelte"
+	import { DocumentExport } from "carbon-icons-svelte"
 	import SearchBar from "$lib/components/SearchBar.svelte"
 
 	export const elemID = "tree-" + Math.random().toString(36).replace(".", "")
@@ -547,6 +547,13 @@
 	}
 
 	async function search() {
+		const newSearch = { query: searchQuery, filter: searchFilter, sort: searchSort }
+		if (isEqual(newSearch, lastSearch)) {
+			return
+		} else {
+			lastSearch = $state.snapshot(newSearch)
+		}
+
 		if (searchQuery.data.length >= 3) {
 			searchFeedback = ""
 			await trackEvent("Search game files", {
@@ -593,6 +600,7 @@
 	let searchQuery: SearchQuery = $state({ type: "simple", data: "" })
 	let separatePartitions = $state(false)
 	let entries: GameBrowserEntry[] = $state([])
+	let lastSearch: { query: SearchQuery; filter: SearchFilter; sort: "none" | "sizeAsc" | "sizeDesc" } = $state({ query: { type: "simple", data: "" }, filter: "All", sort: "none" })
 
 	$effect(() => {
 		if (separatePartitions !== null) {
@@ -656,7 +664,7 @@
 							{ id: "Models", text: "Models" },
 							{ id: "Textures", text: "Textures" },
 							{ id: "Sound", text: "Sound" }
-						]}
+						] as const}
 						on:select={async ({ detail: { selectedId } }) => {
 							searchFilter = selectedId
 							await search()
@@ -671,7 +679,7 @@
 							{ id: "none", text: "Name" },
 							{ id: "sizeAsc", text: "Size (Ascending)" },
 							{ id: "sizeDesc", text: "Size (Descending)" }
-						]}
+						] as const}
 						on:select={async ({ detail: { selectedId } }) => {
 							searchSort = selectedId
 							await search()

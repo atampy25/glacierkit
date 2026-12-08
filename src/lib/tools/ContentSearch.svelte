@@ -4,9 +4,7 @@
 	import { event } from "$lib/utils"
 	import { trackEvent } from "$lib/utils"
 	import { Button, Checkbox } from "carbon-components-svelte"
-	import SearchIcon from "carbon-icons-svelte/lib/Search.svelte"
-	import CheckboxIcon from "carbon-icons-svelte/lib/Checkbox.svelte"
-	import CheckboxCheckedIcon from "carbon-icons-svelte/lib/CheckboxChecked.svelte"
+	import { Search as SearchIcon, Checkbox as CheckboxIcon, CheckboxChecked as CheckboxCheckedIcon } from "carbon-icons-svelte"
 	import SearchBar from "$lib/components/SearchBar.svelte"
 
 	export async function handleRequest(request: ContentSearchRequest) {
