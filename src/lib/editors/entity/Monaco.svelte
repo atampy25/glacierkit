@@ -1,14 +1,9 @@
 <script lang="ts">
 	import * as monaco from "monaco-editor"
-	import { createEventDispatcher, onDestroy, onMount } from "svelte"
-	import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker"
-	import jsonWorker from "monaco-editor/esm/vs/language/json/json.worker?worker"
-	import baseSchema from "./schema.json"
+	import { onDestroy, onMount } from "svelte"
 	import type { EditorValidity, EntityMonacoRequest } from "$lib/bindings"
-	import { cloneDeep, debounce, merge } from "lodash"
-	import propertyTypeSchemas from "./property-type-schemas.json"
-	import { event, enums } from "$lib/utils"
-	import { listen } from "@tauri-apps/api/event"
+	import { debounce, merge } from "lodash"
+	import { entitySchema, event } from "$lib/utils"
 	import { Modal } from "carbon-components-svelte"
 	import GraphRenderer from "./GraphRenderer.svelte"
 	import { trackEvent } from "$lib/utils"
@@ -33,176 +28,7 @@
 
 	let editorConnected = false
 
-	const baseIntellisenseSchema = merge(
-		{ $defs: cloneDeep(baseSchema.$defs) },
-		{
-			$ref: "#/$defs/SubEntity",
-			$defs: {
-				SubEntity: {
-					properties: {
-						properties: {
-							additionalProperties: {
-								anyOf: [
-									...Object.entries(propertyTypeSchemas).map(([propType, valSchema]) => {
-										return merge(cloneDeep(baseSchema.$defs.Property), {
-											properties: {
-												type: {
-													const: propType
-												},
-												value: valSchema
-											},
-											...(Object.hasOwn(valSchema, "default")
-												? {
-														default: {
-															type: propType,
-															value: valSchema.default
-														}
-													}
-												: {})
-										})
-									}),
-									...Object.entries(propertyTypeSchemas).map(([propType, valSchema]) => {
-										return merge(cloneDeep(baseSchema.$defs.Property), {
-											properties: {
-												type: {
-													const: `TArray<${propType}>`
-												},
-												value: { type: "array", items: valSchema }
-											},
-											...(Object.hasOwn(valSchema, "default")
-												? {
-														default: {
-															type: `TArray<${propType}>`,
-															value: [valSchema.default]
-														}
-													}
-												: {})
-										})
-									}),
-									...Object.entries(enums).map(([propType, possibleValues]) => {
-										return merge(cloneDeep(baseSchema.$defs.Property), {
-											properties: {
-												type: {
-													const: propType
-												},
-												value: {
-													enum: possibleValues
-												}
-											},
-											default: {
-												type: propType,
-												value: possibleValues[0]
-											}
-										})
-									}),
-									...Object.entries(enums).map(([propType, possibleValues]) => {
-										return merge(cloneDeep(baseSchema.$defs.Property), {
-											properties: {
-												type: {
-													const: `TArray<${propType}>`
-												},
-												value: {
-													type: "array",
-													items: {
-														enum: possibleValues
-													}
-												}
-											},
-											default: {
-												type: `TArray<${propType}>`,
-												value: [possibleValues[0]]
-											}
-										})
-									})
-								],
-								$ref: null
-							}
-						},
-						platformSpecificProperties: {
-							additionalProperties: {
-								additionalProperties: {
-									anyOf: [
-										...Object.entries(propertyTypeSchemas).map(([propType, valSchema]) => {
-											return merge(cloneDeep(baseSchema.$defs.Property), {
-												properties: {
-													type: {
-														const: propType
-													},
-													value: valSchema
-												},
-												...(Object.hasOwn(valSchema, "default")
-													? {
-															default: {
-																type: propType,
-																value: valSchema.default
-															}
-														}
-													: {})
-											})
-										}),
-										...Object.entries(propertyTypeSchemas).map(([propType, valSchema]) => {
-											return merge(cloneDeep(baseSchema.$defs.Property), {
-												properties: {
-													type: {
-														const: `TArray<${propType}>`
-													},
-													value: { type: "array", items: valSchema }
-												},
-												...(Object.hasOwn(valSchema, "default")
-													? {
-															default: {
-																type: `TArray<${propType}>`,
-																value: [valSchema.default]
-															}
-														}
-													: {})
-											})
-										}),
-										...Object.entries(enums).map(([propType, possibleValues]) => {
-											return merge(cloneDeep(baseSchema.$defs.Property), {
-												properties: {
-													type: {
-														const: propType
-													},
-													value: {
-														enum: possibleValues
-													}
-												},
-												default: {
-													type: propType,
-													value: possibleValues[0]
-												}
-											})
-										}),
-										...Object.entries(enums).map(([propType, possibleValues]) => {
-											return merge(cloneDeep(baseSchema.$defs.Property), {
-												properties: {
-													type: {
-														const: `TArray<${propType}>`
-													},
-													value: {
-														type: "array",
-														items: {
-															enum: possibleValues
-														}
-													}
-												},
-												default: {
-													type: `TArray<${propType}>`,
-													value: [possibleValues[0]]
-												}
-											})
-										})
-									],
-									$ref: null
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-	)
+	const baseIntellisenseSchema = { $ref: "#/$defs/SubEntity", $defs: structuredClone(entitySchema.schema.$defs) }
 
 	onDestroy(() => {
 		destroyFunc.run()
@@ -460,7 +286,7 @@
 				{
 					uri: `monaco-schema://qn-subentity-${editorID}`,
 					fileMatch: [`*subentity-${editorID}*`],
-					schema: merge(cloneDeep(baseIntellisenseSchema), {
+					schema: merge(structuredClone(baseIntellisenseSchema), {
 						$defs: {
 							SubEntity: {
 								properties: {
@@ -476,16 +302,10 @@
 																type: "string",
 																const: type
 															},
-															value: merge(
-																cloneDeep(
-																	(enums as Record<string, string[]>)[type]
-																		? { enum: (enums as Record<string, string[]>)[type] }
-																		: (propertyTypeSchemas as Record<string, any>)[type] || {}
-																),
-																{
-																	default: value
-																}
-															),
+															value: {
+																$ref: `monaco-schema://entity-types#/$defs/${type}`,
+																default: value
+															},
 															postInit: {
 																type: "boolean",
 																default: postInit
@@ -551,11 +371,11 @@
 										)
 									},
 									subsets: {
-										properties: Object.fromEntries(data.subsets.map((a) => [a, cloneDeep(baseIntellisenseSchema.$defs.SubEntity.properties.subsets.additionalProperties)])),
+										properties: Object.fromEntries(data.subsets.map((a) => [a, structuredClone(baseIntellisenseSchema.$defs.SubEntity.properties.subsets.additionalProperties)])),
 										required: data.subsets
 									}
 								},
-								required: [...cloneDeep(baseIntellisenseSchema.$defs.SubEntity.required), ...(data.subsets.length > 0 ? ["subsets"] : [])]
+								required: [...structuredClone(baseIntellisenseSchema.$defs.SubEntity.required), ...(data.subsets.length > 0 ? ["subsets"] : [])]
 							}
 						}
 					})
@@ -673,7 +493,7 @@
 		<span class="text-red-200 truncate" title={validity.data}>{validity.data}</span>
 	{/if}
 </div>
-<div bind:this={el} class="overflow-visible" style="height: calc(100vh - 11rem - 2rem - 0.5rem - 2.25rem)" class:hidden={entityID === null} />
+<div bind:this={el} class="overflow-visible" style="height: calc(100vh - 11rem - 2rem - 0.5rem - 2.25rem)" class:hidden={entityID === null}></div>
 {#if entityID === null}
 	<p>Select an entity on the left to edit it here.</p>
 {/if}

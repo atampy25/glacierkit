@@ -184,147 +184,6 @@
 		},
 		"required": ["x", "y", "z", "w"]
 	},
-	"SWorldSpaceSettings": {
-		"type": "object",
-		"description": "Worldspace settings.",
-		"properties": {
-			"fCloseupDistance": {
-				"type": "number"
-			},
-			"fScale": {
-				"type": "number"
-			},
-			"bDynamicScale": {
-				"type": "boolean"
-			},
-			"fDynamicScaleAlpha": {
-				"type": "number"
-			},
-			"fDynamicScaleNearDistance": {
-				"type": "number"
-			},
-			"fDynamicScaleBlendRange": {
-				"type": "number"
-			}
-		},
-		"required": ["bDynamicScale", "fCloseupDistance", "fDynamicScaleAlpha", "fDynamicScaleBlendRange", "fDynamicScaleNearDistance", "fScale"]
-	},
-	"S25DProjectionSettings": {
-		"type": "object",
-		"description": "2.5D projection settings.",
-		"properties": {
-			"fNearDistance": {
-				"type": "number"
-			},
-			"fFarDistance": {
-				"type": "number"
-			},
-			"fNearScale": {
-				"type": "number"
-			},
-			"fFarScale": {
-				"type": "number"
-			},
-			"fNearFov": {
-				"type": "number"
-			},
-			"fFarFov": {
-				"type": "number"
-			},
-			"fNearScaleFov": {
-				"type": "number"
-			},
-			"fFarScaleFov": {
-				"type": "number"
-			},
-			"fScaleFactor": {
-				"type": "number"
-			},
-			"fNearAlpha": {
-				"type": "number"
-			},
-			"fFarAlpha": {
-				"type": "number"
-			},
-			"fAlphaFactor": {
-				"type": "number"
-			},
-			"aScaleCurve": {
-				"type": "array",
-				"items": {}
-			},
-			"aAlphaCurve": {
-				"type": "array",
-				"items": {}
-			},
-			"eViewportLock": {
-				"type": "string"
-			},
-			"fViewportGutter": {
-				"type": "number"
-			},
-			"enableWorldSizeScaling": {
-				"type": "boolean"
-			},
-			"fWorldSizeScalingBaseDistance": {
-				"type": "number"
-			},
-			"fWorldSizeScalingFactorMax": {
-				"type": "number"
-			},
-			"fWorldSizeScalingFactorMin": {
-				"type": "number"
-			},
-			"sWorldSpaceSettings": {
-				"type": "object",
-				"description": "Worldspace settings.",
-				"properties": {
-					"fCloseupDistance": {
-						"type": "number"
-					},
-					"fScale": {
-						"type": "number"
-					},
-					"bDynamicScale": {
-						"type": "boolean"
-					},
-					"fDynamicScaleAlpha": {
-						"type": "number"
-					},
-					"fDynamicScaleNearDistance": {
-						"type": "number"
-					},
-					"fDynamicScaleBlendRange": {
-						"type": "number"
-					}
-				},
-				"required": ["bDynamicScale", "fCloseupDistance", "fDynamicScaleAlpha", "fDynamicScaleBlendRange", "fDynamicScaleNearDistance", "fScale"]
-			}
-		},
-		"required": [
-			"aAlphaCurve",
-			"aScaleCurve",
-			"eViewportLock",
-			"enableWorldSizeScaling",
-			"fAlphaFactor",
-			"fFarAlpha",
-			"fFarDistance",
-			"fFarFov",
-			"fFarScale",
-			"fFarScaleFov",
-			"fNearAlpha",
-			"fNearDistance",
-			"fNearFov",
-			"fNearScale",
-			"fNearScaleFov",
-			"fScaleFactor",
-			"fViewportGutter",
-			"fWorldSizeScalingBaseDistance",
-			"fWorldSizeScalingFactorMax",
-			"fWorldSizeScalingFactorMin",
-			"sWorldSpaceSettings"
-		]
-	},
 	"SMatrix43": {
 		"type": "object",
 		"description": "A transform with position, rotation, and optionally, scale.",
@@ -407,7 +266,19 @@
 	"SEntityTemplateReference": {
 		"anyOf": [
 			{
-				"$ref": "#/$defs/Ref"
+				"description": "A reference to an entity.",
+				"anyOf": [
+					{ "type": "string", "pattern": "^[0-9a-fA-F]{16}$" },
+					{
+						"type": "object",
+						"properties": {
+							"ref": { "type": "string", "pattern": "^[0-9a-fA-F]{16}$" },
+							"externalScene": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+							"exposedEntity": { "type": ["string", "null"] }
+						},
+						"required": ["ref"]
+					}
+				]
 			},
 			{
 				"type": "null"
@@ -415,95 +286,6 @@
 		],
 		"description": "A reference to another sub-entity, in this entity or another.",
 		"default": null
-	},
-	"SBodyPartDamageMultipliers": {
-		"type": "object",
-		"description": "Damage multipliers for individual body parts.",
-		"properties": {
-			"m_fHeadDamageMultiplier": {
-				"type": "number"
-			},
-			"m_fFaceDamageMultiplier": {
-				"type": "number"
-			},
-			"m_fArmDamageMultiplier": {
-				"type": "number"
-			},
-			"m_fLArmDamageScalar": {
-				"type": "number"
-			},
-			"m_fRArmDamageScalar": {
-				"type": "number"
-			},
-			"m_fHandDamageMultiplier": {
-				"type": "number"
-			},
-			"m_fLHandDamageScalar": {
-				"type": "number"
-			},
-			"m_fRHandDamageScalar": {
-				"type": "number"
-			},
-			"m_fLegDamageMultiplier": {
-				"type": "number"
-			},
-			"m_fLLegDamageScalar": {
-				"type": "number"
-			},
-			"m_fRLegDamageScalar": {
-				"type": "number"
-			},
-			"m_fTorsoDamageMultiplier": {
-				"type": "number"
-			},
-			"m_bApplyLeftRightScalars": {
-				"type": "boolean"
-			}
-		},
-		"required": [
-			"m_bApplyLeftRightScalars",
-			"m_fArmDamageMultiplier",
-			"m_fFaceDamageMultiplier",
-			"m_fHandDamageMultiplier",
-			"m_fHeadDamageMultiplier",
-			"m_fLArmDamageScalar",
-			"m_fLHandDamageScalar",
-			"m_fLLegDamageScalar",
-			"m_fLegDamageMultiplier",
-			"m_fRArmDamageScalar",
-			"m_fRHandDamageScalar",
-			"m_fRLegDamageScalar",
-			"m_fTorsoDamageMultiplier"
-		]
-	},
-	"SCCEffectSet": {
-		"type": "object",
-		"description": "A set of close-combat effects.",
-		"properties": {
-			"m_eDecalEffect": {
-				"type": "string"
-			},
-			"m_eEmitterEffect": {
-				"type": "string"
-			}
-		},
-		"required": ["m_eDecalEffect", "m_eEmitterEffect"]
-	},
-	"SSCCuriousConfiguration": {
-		"type": "object",
-		"description": "A Sniper Challenge AI configuration object.",
-		"properties": {
-			"m_CanGuardsInvestigate": {
-				"type": "boolean"
-			},
-			"m_CanCiviliansInvestigate": {
-				"type": "boolean"
-			},
-			"m_CanVIPsInvestigate": {
-				"type": "boolean"
-			}
-		},
-		"required": ["m_CanCiviliansInvestigate", "m_CanGuardsInvestigate", "m_CanVIPsInvestigate"]
 	},
 	"ZCurve": {
 		"type": "object",

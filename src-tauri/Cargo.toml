@@ -111,6 +111,7 @@ relative-path = "2.0.3"
 futures = "0.3.34"
 indexmap = "2.14.2"
 ordered-float = "5.5.1"
+facet-json-schema = { path = "facet-json-schema" }
 
 [dependencies.tokio]
 version = "1.43.0"

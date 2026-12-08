@@ -34,12 +34,15 @@
 	import { attachConsole, info } from "tauri-plugin-log"
 	import { help } from "$lib/helpray"
 	import HelpRay from "$lib/components/HelpRay.svelte"
-	import { enums, game, trackEvent } from "$lib/utils"
+	import { entitySchema, game, trackEvent } from "$lib/utils"
 	import { check, Update } from "@tauri-apps/plugin-updater"
 	import { getVersion } from "@tauri-apps/api/app"
 	import { relaunch } from "@tauri-apps/plugin-process"
 	import { event } from "$lib/utils"
 	import { invoke } from "@tauri-apps/api/core"
+	import propertyTypeSchemas from "$lib/property-type-schemas.json"
+	import entityBaseSchema from "$lib/entity-schema.json"
+	import { merge } from "lodash"
 
 	let { children } = $props()
 
@@ -163,7 +166,123 @@
 						if (request.data.type === "setGameVersion") {
 							console.log("Layout handling request", request)
 
-							Object.assign(enums, request.data.data.enums)
+							const types = Object.assign(
+								{},
+								propertyTypeSchemas,
+								Object.fromEntries(
+									[
+										...Object.entries(request.data.data.classes).flatMap(([_, schema]) => Object.entries((schema as any).$defs || {})),
+										...Object.entries(request.data.data.classes).map(
+											([name, schema]) => [name, Object.fromEntries(Object.entries(schema).filter((a) => !["$schema", "$defs"].includes(a[0])))] as const
+										),
+										...Object.entries(request.data.data.enums).map(
+											([name, values]) =>
+												[
+													name,
+													{
+														enum: values
+													}
+												] as const
+										)
+									].filter((a) => !Object.hasOwn(propertyTypeSchemas, a[0]))
+								)
+							)
+
+							const typesSchema = {
+								$defs: Object.fromEntries([
+									...Object.entries(types),
+									...Object.entries(types).map(
+										([type, schema]) =>
+											[
+												`TArray<${type}>`,
+												{
+													type: "array",
+													items: { $ref: `#/$defs/${type}` },
+													default: []
+												}
+											] as const
+									)
+								])
+							}
+
+							monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
+								...monaco.languages.json.jsonDefaults.diagnosticsOptions,
+								schemas: [
+									...monaco.languages.json.jsonDefaults.diagnosticsOptions.schemas!.filter((a) => a.uri !== "monaco-schema://entity-types"),
+									{
+										uri: "monaco-schema://entity-types",
+										schema: typesSchema
+									}
+								]
+							})
+
+							entitySchema.schema = merge(structuredClone(entityBaseSchema), {
+								$defs: {
+									PinConnection: {
+										anyOf: [
+											{
+												type: "object",
+												properties: {
+													ref: {
+														$ref: "#/$defs/Ref"
+													},
+													value: {
+														$ref: "#/$defs/Variant"
+													}
+												},
+												required: ["ref", "value"]
+											},
+											{
+												$ref: "#/$defs/Ref",
+												properties: { value: false }
+											}
+										]
+									},
+									Variant: {
+										properties: null,
+										required: null,
+										anyOf: Object.entries(typesSchema.$defs).map(([propType, valSchema]) =>
+											merge(structuredClone(entityBaseSchema.$defs.Variant), {
+												properties: {
+													type: {
+														const: propType
+													},
+													value: {
+														$ref: `monaco-schema://entity-types#/$defs/${propType}`
+													}
+												},
+												required: ["type", "value"],
+												default: {
+													type: propType,
+													value: Object.hasOwn(valSchema as any, "default") ? (valSchema as any).default : (valSchema as any).enum ? (valSchema as any).enum[0] : {}
+												}
+											})
+										)
+									},
+									Property: {
+										properties: null,
+										required: null,
+										anyOf: Object.entries(typesSchema.$defs).map(([propType, valSchema]) =>
+											merge(structuredClone(entityBaseSchema.$defs.Property), {
+												properties: {
+													type: {
+														const: propType
+													},
+													value: {
+														$ref: `monaco-schema://entity-types#/$defs/${propType}`
+													}
+												},
+												required: ["type", "value"],
+												default: {
+													type: propType,
+													value: Object.hasOwn(valSchema as any, "default") ? (valSchema as any).default : (valSchema as any).enum ? (valSchema as any).enum[0] : {}
+												}
+											})
+										)
+									}
+								}
+							})
+
 							game.version = request.data.data.version
 						}
 					}
@@ -203,7 +322,7 @@
 				try {
 					manifestSchema = await (await fetch("https://raw.githubusercontent.com/hitman-rs/simple-mod-framework/main/docs/.gitbook/assets/manifest-schema.json")).json()
 				} catch (e) {
-					info(`Couldn't get manifest schema: ${String(e)}, ${e.stack}`)
+					info(`Couldn't get manifest schema: ${String(e)}, ${e && typeof e === "object" && "stack" in e ? e?.stack : "<no stack>"}`)
 				}
 
 				monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
@@ -214,11 +333,6 @@
 							uri: "monaco-schema://manifest",
 							fileMatch: ["*manifest*"],
 							schema: manifestSchema
-						},
-						{
-							uri: "monaco-schema://qn-subentity",
-							fileMatch: ["*subentity*"],
-							schema: {}
 						}
 					]
 				})
@@ -495,7 +609,7 @@
 						updateModalOpen = true
 					}
 				} catch (e) {
-					info(`Ignoring error in update checking: ${String(e)}, ${e.stack}`)
+					info(`Ignoring error in update checking: ${String(e)}, ${e && typeof e === "object" && "stack" in e ? e?.stack : "<no stack>"}`)
 				}
 			})()
 		}

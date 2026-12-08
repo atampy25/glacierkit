@@ -136,8 +136,8 @@ async fn main() {
 			.expect("Failed to export bindings");
 
 		fs::write(
-			"../src/lib/editors/entity/schema.json",
-			serde_json::to_vec(&schemars::schema_for!(quickentity_rs::entity::Entity))
+			"../src/lib/entity-schema.json",
+			to_string_clear(schemars::schema_for!(quickentity_rs::entity::Entity))
 				.expect("Failed to serialize entity schema")
 		)
 		.expect("Failed to write entity schema");

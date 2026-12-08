@@ -1518,7 +1518,11 @@ nesting::nest! {
 
 				#[debug(skip)]
 				#[specta(type = std::collections::HashMap<String, Vec<String>>)]
-				enums: HashMap<String, Vec<String>>
+				enums: HashMap<String, Vec<String>>,
+
+				#[debug(skip)]
+				#[specta(type = std::collections::HashMap<String, Value>)]
+				classes: HashMap<String, Value>
 			}
 		}
 	}

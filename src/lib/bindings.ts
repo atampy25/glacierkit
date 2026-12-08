@@ -1229,6 +1229,20 @@ export type GlobalRequest =
 			data: {
 				version: GlacierGame | null
 				enums: { [key in string]: string[] }
+				classes: {
+					[key in string]:
+						| "Null"
+						| ({ Bool: boolean } & { Array?: never; Number?: never; Object?: never; String?: never })
+						| ({ Number: ({ f64: number } & { i64?: never; u64?: never }) | ({ i64: number } & { f64?: never; u64?: never }) | ({ u64: number } & { f64?: never; i64?: never }) } & {
+								Array?: never
+								Bool?: never
+								Object?: never
+								String?: never
+						  })
+						| ({ String: string } & { Array?: never; Bool?: never; Number?: never; Object?: never })
+						| ({ Array: Value[] } & { Bool?: never; Number?: never; Object?: never; String?: never })
+						| ({ Object: { [key in string]: Value } } & { Array?: never; Bool?: never; Number?: never; String?: never })
+				}
 			}
 	  }
 

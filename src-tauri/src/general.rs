@@ -1449,6 +1449,23 @@ pub async fn load_game_files(app: &AppHandle) -> Result<()> {
 					})
 				})
 				.collect()
+			},
+			classes: {
+				let empty = HashMap::<_, _, rapidhash::fast::RandomState>::default();
+				match app_state.game.load().as_ref().map(|x| x.version()) {
+					Some(GlacierGame::H1) => glacier_bin1::game::h1::VARIANT_TYPES.values(),
+					Some(GlacierGame::H2) => glacier_bin1::game::h2::VARIANT_TYPES.values(),
+					Some(GlacierGame::H3) => glacier_bin1::game::h3::VARIANT_TYPES.values(),
+					Some(GlacierGame::FL) => glacier_bin1::game::fl::VARIANT_TYPES.values(),
+					None => empty.values()
+				}
+				.filter(|(_, _, enum_variants)| enum_variants.is_none())
+				.filter_map(|(ty, shape, _)| {
+					shape
+						.and_then(|shape| serde_json::from_str::<Value>(&facet_json_schema::schema_for_shape(shape)).ok())
+						.map(|schema| ((*ty).to_owned(), schema))
+				})
+				.collect()
 			}
 		})
 	)?;
