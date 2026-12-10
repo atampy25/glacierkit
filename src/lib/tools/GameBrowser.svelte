@@ -720,7 +720,7 @@
 
 							{#each [...new Set(entries.flatMap((a) => a.resourceType))].sort((a, b) => entries.filter((c) => c.resourceType === b).length - entries.filter((c) => c.resourceType === a).length) as type}
 								<div class="font-semibold">{type}</div>
-								<div class="flex flex-wrap items-center gap-x-4">
+								<div class="flex flex-wrap items-center gap-x-4 mb-2">
 									{#each entries
 										.filter((a) => a.resourceType === type)
 										.flatMap((a) => a.extractKinds)

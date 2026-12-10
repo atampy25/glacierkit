@@ -190,7 +190,7 @@ pub async fn start_content_search(
 								"TEMP" => {
 									let (temp_data, temp_meta) = (
 										partition.read_resource(resource_id).ok()?,
-										ResourceMetadata::try_from(resource_info).ok()?
+										ResourceMetadata::from_rpkg_rs(resource_info, game.languages()).ok()?
 									);
 
 									macro_rules! impl_game {
@@ -206,8 +206,9 @@ pub async fn start_content_search(
 
 											let (tblu_data, tblu_meta) = (
 												partition.read_resource(&tblu_rrid).ok()?,
-												ResourceMetadata::try_from(
-													partition.get_resource_info(&tblu_rrid).ok()?
+												ResourceMetadata::from_rpkg_rs(
+													partition.get_resource_info(&tblu_rrid).ok()?,
+													game.languages()
 												)
 												.ok()?
 											);
@@ -328,7 +329,7 @@ pub async fn start_content_search(
 
 								"LINE" => {
 									let (res_meta, res_data) = (
-										ResourceMetadata::try_from(resource_info).ok()?,
+										ResourceMetadata::from_rpkg_rs(resource_info, game.languages()).ok()?,
 										partition.read_resource(resource_id).ok()?
 									);
 
@@ -341,8 +342,10 @@ pub async fn start_content_search(
 
 											let locr_meta = RpkgResourceMeta::from_resource_metadata(
 												locr_meta.to_extended(&locr_data, game.version())?,
-												false
-											);
+												false,
+												game.languages()
+											)
+											.context("Invalid language in reference")?;
 
 											let locr = locr
 												.iter()

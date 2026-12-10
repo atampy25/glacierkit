@@ -1350,16 +1350,19 @@ export type RefProxy_Serialize = string | { ref: string; externalScene?: string 
 
 export type ReferenceFlags = ReferenceFlags_Serialize | ReferenceFlags_Deserialize
 
-export type ReferenceFlags_Deserialize = {
+export type ReferenceFlagsProxy = {
 	type?: ReferenceType
 	acquired?: boolean
-	languageCode?: number
+	language: string | null
+	languageCode: number | null
 }
+
+export type ReferenceFlags_Deserialize = ReferenceFlagsProxy
 
 export type ReferenceFlags_Serialize = {
 	type: ReferenceType
 	acquired?: boolean
-	languageCode?: number
+	language?: string | null
 }
 
 export type ReferenceType = "install" | "normal" | "weak" | "streamed" | "media" | "state" | "entityType"

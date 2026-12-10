@@ -1670,7 +1670,7 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 			ProjectSettingsEvent::Initialise => {
 				if let Some(project) = app_state.project.load().as_ref() {
 					send_request(
-						&app,
+						app,
 						Request::Tool(ToolRequest::ProjectSettings(
 							ProjectSettingsRequest::ChangeProjectSettings {
 								settings: (*project.settings.load_full()).to_owned()

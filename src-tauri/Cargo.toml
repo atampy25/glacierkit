@@ -15,7 +15,16 @@ codegen-units = 1
 [profile.dev.package."*"]
 opt-level = 2
 
-[profile.dev.package.glacier-bin1]
+[profile.dev.package.glacier-bin1-h1]
+debug = false
+
+[profile.dev.package.glacier-bin1-h2]
+debug = false
+
+[profile.dev.package.glacier-bin1-h3]
+debug = false
+
+[profile.dev.package.glacier-bin1-fl]
 debug = false
 
 [build-dependencies.tauri-build]
@@ -138,7 +147,7 @@ git = "https://github.com/atampy25/hitman-behavior"
 
 [dependencies.glacier-commons]
 git = "https://github.com/atampy25/glacier-commons"
-features = ["serde", "specta", "rpkg-rs-2", "glacier-texture", "tonytools", "hash-list", "hash-list-download", "game-detection", "macros"]
+features = ["serde", "specta", "rpkg-rs", "glacier-texture", "tonytools", "hash-list", "hash-list-download", "game-detection", "macros"]
 
 [dependencies.glacier-formats]
 git = "https://github.com/atampy25/glacier-formats"

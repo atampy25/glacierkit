@@ -5,7 +5,7 @@ use dashmap::{DashMap, DashSet};
 use glacier_commons::{
 	game::{GamePlatform, GlacierGame, StorePlatform},
 	game_detection::GameInstall,
-	metadata::{ResourceMetadata, ResourceReference, ResourceType, RuntimeID},
+	metadata::{LanguageCode, ReferenceFlags, ResourceMetadata, ResourceReference, ResourceType, RuntimeID},
 	rid
 };
 use identity_hash::BuildIdentityHasher;
@@ -79,6 +79,8 @@ pub trait GameFiles: Send + Sync {
 
 	fn platform(&self) -> StorePlatform;
 
+	fn languages(&self) -> &[LanguageCode];
+
 	fn resource_exists(&self, resource: RuntimeID) -> bool;
 
 	fn resource_type(&self, resource: RuntimeID) -> Option<ResourceType>;
@@ -136,6 +138,8 @@ impl GameFiles for Arc<DynGameFiles<'static>> {
 			fn version(&self) -> GlacierGame;
 
 			fn platform(&self) -> StorePlatform;
+
+			fn languages(&self) -> &[LanguageCode];
 
 			fn resource_exists(&self, resource: RuntimeID) -> bool;
 
@@ -379,6 +383,10 @@ impl GameFiles for VanillaGame {
 		self.install.platform
 	}
 
+	fn languages(&self) -> &[LanguageCode] {
+		&self.game_files.languages
+	}
+
 	fn resource_exists(&self, resource: RuntimeID) -> bool {
 		self.resource_types.contains_key(&resource)
 	}
@@ -427,11 +435,13 @@ impl GameFiles for VanillaGame {
 		for partition in &self.partition_manager().partitions {
 			if partition.contains(&rrid) {
 				return Ok((
-					partition
-						.get_resource_info(&rrid)
-						.with_context(|| format!("Couldn't extract metadata for {rrid}"))?
-						.try_into()
-						.with_context(|| format!("Metadata was invalid for {rrid}"))?,
+					ResourceMetadata::from_rpkg_rs(
+						partition
+							.get_resource_info(&rrid)
+							.with_context(|| format!("Couldn't extract metadata for {rrid}"))?,
+						self.languages()
+					)
+					.with_context(|| format!("Metadata was invalid for {rrid}"))?,
 					partition
 						.read_resource(&rrid)
 						.with_context(|| format!("Couldn't extract data of {rrid}"))?
@@ -447,11 +457,13 @@ impl GameFiles for VanillaGame {
 		let rrid = self.to_rrid(resource);
 		for partition in &self.partition_manager().partitions {
 			if partition.contains(&rrid) {
-				return partition
-					.get_resource_info(&rrid)
-					.with_context(|| format!("Couldn't extract metadata for {rrid}"))?
-					.try_into()
-					.with_context(|| format!("Metadata was invalid for {rrid}"));
+				return ResourceMetadata::from_rpkg_rs(
+					partition
+						.get_resource_info(&rrid)
+						.with_context(|| format!("Couldn't extract metadata for {rrid}"))?,
+					self.languages()
+				)
+				.with_context(|| format!("Metadata was invalid for {rrid}"));
 			}
 		}
 
@@ -491,7 +503,8 @@ impl GameFiles for VanillaGame {
 						.map(|(res_id, flags)| {
 							Ok(ResourceReference {
 								resource: res_id.try_into()?,
-								flags: flags.into()
+								flags: ReferenceFlags::from_rpkg_rs(*flags, self.languages())
+									.context("Invalid reference language")?
 							})
 						})
 						.collect::<Result<_>>()
@@ -645,6 +658,8 @@ impl GameFiles for EntitiesOverlay {
 
 			fn platform(&self) -> StorePlatform;
 
+			fn languages(&self) -> &[LanguageCode];
+
 			fn resource_exists(&self, resource: RuntimeID) -> bool;
 
 			fn resource_type(&self, resource: RuntimeID) -> Option<ResourceType>;
@@ -708,6 +723,8 @@ impl GameFiles for ProjectOverlay {
 			fn version(&self) -> GlacierGame;
 
 			fn platform(&self) -> StorePlatform;
+
+			fn languages(&self) -> &[LanguageCode];
 
 			fn partition_manager(&self) -> &PartitionManager;
 

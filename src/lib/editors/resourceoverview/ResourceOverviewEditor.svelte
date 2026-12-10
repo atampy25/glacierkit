@@ -501,8 +501,8 @@
 										>
 											<div class="text-base -mt-1"
 												><span class="font-bold">{hash}.{type}</span>
-												{flags.type ? flags.type[0].toUpperCase() + flags.type.slice(1) : "Install"}{flags.acquired ? ", acquired" : ""}{flags.languageCode
-													? `, language ${flags.languageCode}`
+												{flags.type ? flags.type[0].toUpperCase() + flags.type.slice(1) : "Install"}{flags.acquired ? ", acquired" : ""}{flags.language
+													? `, language ${flags.language}`
 													: ""}</div
 											>
 											<div class="break-all">{path || "No path"}</div>
@@ -511,8 +511,8 @@
 										<div class="bg-[#303030] p-4 mb-2">
 											<div class="text-base -mt-1 mb-0.5"
 												><span class="font-bold">{hash}</span>
-												{flags.type ? flags.type[0].toUpperCase() + flags.type.slice(1) : "Install"}{flags.acquired ? ", acquired" : ""}{flags.languageCode
-													? `, language ${flags.languageCode}`
+												{flags.type ? flags.type[0].toUpperCase() + flags.type.slice(1) : "Install"}{flags.acquired ? ", acquired" : ""}{flags.language
+													? `, language ${flags.language}`
 													: ""}</div
 											>
 											<div class="break-all">{path || "No path"}</div>

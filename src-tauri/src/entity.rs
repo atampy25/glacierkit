@@ -501,7 +501,11 @@ pub fn get_line_decoration(
 
 				locr.convert(
 					&locr_data,
-					to_string(&RpkgResourceMeta::from_resource_metadata(locr_meta.to_owned().to_extended(&locr_data, game.version())?, false))?
+					to_string(&RpkgResourceMeta::from_resource_metadata(
+						locr_meta.to_owned().to_extended(&locr_data, game.version())?,
+						false,
+						game.languages()
+					).context("Invalid language in reference")?)?
 				)
 				.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 			} {

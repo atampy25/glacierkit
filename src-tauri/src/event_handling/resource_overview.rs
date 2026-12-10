@@ -480,8 +480,8 @@ pub async fn initialise_resource_overview(
 										clng.convert(
 											&res_data,
 											to_string(
-												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false)
-
+												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false, game.languages())
+													.context("Invalid language in reference")?
 											)?
 										)
 										.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
@@ -528,10 +528,14 @@ pub async fn initialise_resource_overview(
 
 							ditl.convert(
 								&res_data,
-								to_string(&RpkgResourceMeta::from_resource_metadata(
-									res_meta.to_extended(&res_data, game.version())?,
-									false
-								))?
+								to_string(
+									&RpkgResourceMeta::from_resource_metadata(
+										res_meta.to_extended(&res_data, game.version())?,
+										false,
+										game.languages()
+									)
+									.context("Invalid language in reference")?
+								)?
 							)
 							.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 							.serialize(&mut ser)?;
@@ -570,8 +574,8 @@ pub async fn initialise_resource_overview(
 										dlge.convert(
 											&res_data,
 											to_string(
-												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false)
-
+												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false, game.languages())
+													.context("Invalid language in reference")?
 											)?
 										)
 										.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
@@ -626,8 +630,8 @@ pub async fn initialise_resource_overview(
 										locr.convert(
 											&res_data,
 											to_string(
-												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false)
-
+												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false, game.languages())
+													.context("Invalid language in reference")?
 											)?
 										)
 										.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
@@ -661,10 +665,14 @@ pub async fn initialise_resource_overview(
 								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 								.convert(
 									&res_data,
-									to_string(&RpkgResourceMeta::from_resource_metadata(
-										res_meta.to_extended(&res_data, game.version())?,
-										false
-									))?
+									to_string(
+										&RpkgResourceMeta::from_resource_metadata(
+											res_meta.to_extended(&res_data, game.version())?,
+											false,
+											game.languages()
+										)
+										.context("Invalid language in reference")?
+									)?
 								)
 								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
 
@@ -715,8 +723,9 @@ pub async fn initialise_resource_overview(
 										&locr_data,
 										to_string(&RpkgResourceMeta::from_resource_metadata(
 											locr_meta.to_owned().to_extended(&locr_data, game.version())?,
-											false
-										))?
+											false,
+											game.languages()
+										).context("Invalid language in reference")?)?
 									)
 									.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 								} {
@@ -1460,9 +1469,9 @@ pub fn extract_file(
 									to_string(
 										&RpkgResourceMeta::from_resource_metadata(
 											res_meta.to_owned().to_extended(&res_data, game.version())?,
-											false
-										)
-
+											false,
+											game.languages()
+										).context("Invalid language in reference")?
 									)?
 								)
 								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
@@ -1494,10 +1503,14 @@ pub fn extract_file(
 							&ditl
 								.convert(
 									&res_data,
-									to_string(&RpkgResourceMeta::from_resource_metadata(
-										res_meta.to_extended(&res_data, game.version())?,
-										false
-									))?
+									to_string(
+										&RpkgResourceMeta::from_resource_metadata(
+											res_meta.to_extended(&res_data, game.version())?,
+											false,
+											game.languages()
+										)
+										.context("Invalid language in reference")?
+									)?
 								)
 								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 						)?)?
@@ -1529,9 +1542,9 @@ pub fn extract_file(
 									to_string(
 										&RpkgResourceMeta::from_resource_metadata(
 											res_meta.to_owned().to_extended(&res_data, game.version())?,
-											false
-										)
-
+											false,
+											game.languages()
+										).context("Invalid language in reference")?
 									)?
 								)
 								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
@@ -1576,9 +1589,9 @@ pub fn extract_file(
 									to_string(
 										&RpkgResourceMeta::from_resource_metadata(
 											res_meta.to_owned().to_extended(&res_data, game.version())?,
-											false
-										)
-
+											false,
+											game.languages()
+										).context("Invalid language in reference")?
 									)?
 								)
 								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
@@ -1605,10 +1618,14 @@ pub fn extract_file(
 						.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
 						.convert(
 							&res_data,
-							to_string(&RpkgResourceMeta::from_resource_metadata(
-								res_meta.to_extended(&res_data, game.version())?,
-								false
-							))?
+							to_string(
+								&RpkgResourceMeta::from_resource_metadata(
+									res_meta.to_extended(&res_data, game.version())?,
+									false,
+									game.languages()
+								)
+								.context("Invalid language in reference")?
+							)?
 						)
 						.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
 
