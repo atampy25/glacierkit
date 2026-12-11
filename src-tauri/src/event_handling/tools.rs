@@ -1006,7 +1006,7 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 											parent: None,
 											name: "Scene".into(),
 											factory: ResourceReference {
-												resource: if let Some(game) = app_state.game.load().as_ref() && game.version() == GlacierGame::FL {
+												id: if let Some(game) = app_state.game.load().as_ref() && game.version() == GlacierGame::FL {
 													rid!("[modules:/zspatialentity.class].entitytype")
 												} else {
 													rid!("[modules:/zspatialentity.class].pc_entitytype")

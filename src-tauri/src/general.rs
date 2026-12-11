@@ -1500,11 +1500,10 @@ pub async fn load_game_files(app: &AppHandle) -> Result<()> {
 										.into_par_iter()
 										.map(|dep| {
 											(
-												Hash(dep.resource),
-												game.resource_type(dep.resource),
-												dep.resource.get_path_or_hint(),
-												dep.flags,
-												game.resource_exists(dep.resource)
+												Hash(dep.id),
+												game.resource_type(dep.id),
+												dep.id.get_path_or_hint(),
+												dep.flags
 											)
 										})
 										.collect(),

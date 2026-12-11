@@ -290,7 +290,7 @@
 				{
 					"type": "object",
 					"properties": {
-						"resource": {
+						"id": {
 							"$ref": "#/$defs/RuntimeID"
 						},
 						"type": {
@@ -318,7 +318,7 @@
 							"maximum": 255
 						}
 					},
-					"required": ["resource"]
+					"required": ["id"]
 				}
 			]
 		},

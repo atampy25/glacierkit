@@ -285,7 +285,7 @@ pub async fn update_content(app: &AppHandle, editor_id: Uuid, entity_id: EntityI
 
 				if sub_entity != previous {
 					if let Some(game) = app_state.game.load().as_ref()
-						&& let Some(ty) = game.resource_type(sub_entity.factory.resource)
+						&& let Some(ty) = game.resource_type(sub_entity.factory.id)
 						&& !is_valid_entity_factory(ty)
 					{
 						send_request(
@@ -341,7 +341,7 @@ pub async fn update_content(app: &AppHandle, editor_id: Uuid, entity_id: EntityI
 									entity_id.to_owned(),
 									sub_entity.parent.to_owned(),
 									sub_entity.name.to_owned(),
-									sub_entity.factory.resource.to_owned(),
+									sub_entity.factory.id,
 									reverse_parent_refs.contains(&entity_id)
 								)]
 							}))

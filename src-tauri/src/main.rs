@@ -616,7 +616,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 
 				send_request(
 					&app,
-					Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::FileActions {
+					Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetFileActions {
 						files: files
 							.iter()
 							.filter(|(_, is_folder)| !is_folder)
@@ -673,7 +673,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 											send_request(
 												&notify_app,
 												Request::Tool(ToolRequest::FileBrowser(
-													FileBrowserRequest::FileActions {
+													FileBrowserRequest::SetFileActions {
 														files: files
 															.iter()
 															.filter(|(_, is_folder)| !is_folder)
@@ -721,7 +721,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 														send_request(
 															&notify_app,
 															Request::Tool(ToolRequest::FileBrowser(
-																FileBrowserRequest::FileActions {
+																FileBrowserRequest::SetFileActions {
 																	files: vec![(
 																		path.to_owned(),
 																		FileAction::all_available(path)?
@@ -769,7 +769,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 															send_request(
 																&notify_app,
 																Request::Tool(ToolRequest::FileBrowser(
-																	FileBrowserRequest::FileActions {
+																	FileBrowserRequest::SetFileActions {
 																		files: vec![(
 																			path.to_owned(),
 																			FileAction::all_available(path)?
@@ -808,7 +808,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 												send_request(
 													&notify_app,
 													Request::Tool(ToolRequest::FileBrowser(
-														FileBrowserRequest::FileActions {
+														FileBrowserRequest::SetFileActions {
 															files: vec![
 																(
 																	old_path.to_owned(),
@@ -866,7 +866,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 												send_request(
 													&notify_app,
 													Request::Tool(ToolRequest::FileBrowser(
-														FileBrowserRequest::FileActions {
+														FileBrowserRequest::SetFileActions {
 															files: vec![(
 																path.to_owned(),
 																FileAction::all_available(path)?

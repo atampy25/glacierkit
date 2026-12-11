@@ -163,7 +163,7 @@ pub async fn initialise(app: &AppHandle, editor_id: Uuid) -> Result<()> {
 			entity_id.to_owned(),
 			entity_data.parent.to_owned(),
 			entity_data.name.to_owned(),
-			entity_data.factory.resource.to_owned(),
+			entity_data.factory.id,
 			reverse_parent_refs.contains(entity_id)
 		));
 	}
@@ -1238,7 +1238,7 @@ pub async fn paste(
 			entity_id,
 			entity_data.parent,
 			entity_data.name.to_owned(),
-			entity_data.factory.resource,
+			entity_data.factory.id,
 			x
 		));
 	}
@@ -1265,8 +1265,7 @@ pub async fn paste(
 				.get(&parent_id)
 				.context("No such entity")?
 				.factory
-				.resource
-				.to_owned(),
+				.id,
 			true
 		));
 	}
@@ -1422,11 +1421,8 @@ pub async fn help_menu(app: &AppHandle, editor_id: Uuid, entity_id: EntityID) ->
 
 	if let Some(game) = app_state.game.load().as_ref() {
 		let game = app_state.intellisense_game(game);
-		let (properties, pins, subsets) = if game
-			.resource_type(sub_entity.factory.resource)
-			.is_some_and(|ty| ty == "TEMP")
-		{
-			let underlying_entity = game.extract_entity(sub_entity.factory.resource)?;
+		let (properties, pins, subsets) = if game.resource_type(sub_entity.factory.id).is_some_and(|ty| ty == "TEMP") {
+			let underlying_entity = game.extract_entity(sub_entity.factory.id)?;
 
 			(
 				game.intellisense()
@@ -1471,7 +1467,7 @@ pub async fn help_menu(app: &AppHandle, editor_id: Uuid, entity_id: EntityID) ->
 			Request::Editor(EditorRequest {
 				editor: editor_id,
 				data: EditorRequestData::Entity(EntityEditorRequest::Tree(EntityTreeRequest::ShowHelpMenu {
-					factory: sub_entity.factory.resource.to_owned(),
+					factory: sub_entity.factory.id,
 					input_pins: pins.0,
 					output_pins: pins.1,
 					default_properties_json: properties_data_str,
@@ -1557,7 +1553,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 						.references
 						.get(blueprint_index_in_resource_header as usize)
 						.context("Blueprint referenced in factory does not exist in dependencies")?
-						.resource;
+						.id;
 
 					SubEntity {
 						parent: if parent_id != "#" {
@@ -1581,7 +1577,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							})
 							.unwrap_or_else(|| file.to_string().into()),
 						factory: ResourceReference {
-							resource: file,
+							id: file,
 							flags: Default::default()
 						},
 						blueprint: blueprint.to_owned(),
@@ -1632,7 +1628,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 						.references
 						.get(blueprint_index_in_resource_header as usize)
 						.context("Blueprint referenced in factory does not exist in dependencies")?
-						.resource;
+						.id;
 
 					SubEntity {
 						parent: if parent_id != "#" {
@@ -1654,7 +1650,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							})
 							.unwrap_or_else(|| file.to_string().into()),
 						factory: ResourceReference {
-							resource: file,
+							id: file,
 							flags: Default::default()
 						},
 						blueprint: blueprint.to_owned(),
@@ -1679,7 +1675,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 						.into_iter()
 						.next_back()
 						.context("ASET had no dependencies")?
-						.resource;
+						.id;
 
 					SubEntity {
 						parent: if parent_id != "#" {
@@ -1701,7 +1697,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							})
 							.unwrap_or_else(|| file.to_string().into()),
 						factory: ResourceReference {
-							resource: file,
+							id: file,
 							flags: Default::default()
 						},
 						blueprint,
@@ -1726,7 +1722,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 						.into_iter()
 						.next_back()
 						.context("UICT had no dependencies")?
-						.resource;
+						.id;
 
 					SubEntity {
 						parent: if parent_id != "#" {
@@ -1748,7 +1744,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							})
 							.unwrap_or_else(|| file.to_string().into()),
 						factory: ResourceReference {
-							resource: file,
+							id: file,
 							flags: Default::default()
 						},
 						blueprint,
@@ -1771,9 +1767,9 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 						.extract_latest_metadata(file)?
 						.references
 						.into_iter()
-						.find(|dep| game.resource_type(dep.resource).is_some_and(|ty| ty == "MATB"))
+						.find(|dep| game.resource_type(dep.id).is_some_and(|ty| ty == "MATB"))
 						.context("No blueprint dependency found")?
-						.resource;
+						.id;
 
 					SubEntity {
 						parent: if parent_id != "#" {
@@ -1795,7 +1791,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							})
 							.unwrap_or_else(|| file.to_string().into()),
 						factory: ResourceReference {
-							resource: file,
+							id: file,
 							flags: Default::default()
 						},
 						blueprint,
@@ -1818,12 +1814,9 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 						.extract_latest_metadata(file)?
 						.references
 						.into_iter()
-						.find(|x| {
-							game.resource_type(x.resource)
-								.is_some_and(|ty| ty == "WSWB" || ty == "DSWB")
-						})
+						.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "WSWB" || ty == "DSWB"))
 						.context("No blueprint dependency found")?
-						.resource;
+						.id;
 
 					SubEntity {
 						parent: if parent_id != "#" {
@@ -1845,7 +1838,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							})
 							.unwrap_or_else(|| file.to_string().into()),
 						factory: ResourceReference {
-							resource: file,
+							id: file,
 							flags: Default::default()
 						},
 						blueprint,
@@ -1868,9 +1861,9 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 						.extract_latest_metadata(file)?
 						.references
 						.into_iter()
-						.find(|dep| game.resource_type(dep.resource).is_some_and(|ty| ty == "ECPB"))
+						.find(|dep| game.resource_type(dep.id).is_some_and(|ty| ty == "ECPB"))
 						.context("No blueprint dependency found")?
-						.resource;
+						.id;
 
 					SubEntity {
 						parent: if parent_id != "#" {
@@ -1892,7 +1885,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							})
 							.unwrap_or_else(|| file.to_string().into()),
 						factory: ResourceReference {
-							resource: file,
+							id: file,
 							flags: Default::default()
 						},
 						blueprint,
@@ -1915,9 +1908,9 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 						.extract_latest_metadata(file)?
 						.references
 						.into_iter()
-						.find(|dep| game.resource_type(dep.resource).is_some_and(|ty| ty == "AIBB"))
+						.find(|dep| game.resource_type(dep.id).is_some_and(|ty| ty == "AIBB"))
 						.context("No blueprint dependency found")?
-						.resource;
+						.id;
 
 					SubEntity {
 						parent: if parent_id != "#" {
@@ -1939,7 +1932,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							})
 							.unwrap_or_else(|| file.to_string().into()),
 						factory: ResourceReference {
-							resource: file,
+							id: file,
 							flags: Default::default()
 						},
 						blueprint,
@@ -1962,9 +1955,9 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 						.extract_latest_metadata(file)?
 						.references
 						.into_iter()
-						.find(|dep| game.resource_type(dep.resource).is_some_and(|ty| ty == "WSGB"))
+						.find(|dep| game.resource_type(dep.id).is_some_and(|ty| ty == "WSGB"))
 						.context("No blueprint dependency found")?
-						.resource;
+						.id;
 
 					SubEntity {
 						parent: if parent_id != "#" {
@@ -1986,7 +1979,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							})
 							.unwrap_or_else(|| file.to_string().into()),
 						factory: ResourceReference {
-							resource: file,
+							id: file,
 							flags: Default::default()
 						},
 						blueprint,
@@ -2016,7 +2009,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							entity_id.to_owned(),
 							sub_entity.parent.to_owned(),
 							sub_entity.name.to_owned(),
-							sub_entity.factory.resource.to_owned(),
+							sub_entity.factory.id,
 							false
 						)]
 					}))
@@ -2047,7 +2040,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 				},
 				name: wwev.name.into(),
 				factory: ResourceReference {
-					resource: if game.version() == GlacierGame::FL {
+					id: if game.version() == GlacierGame::FL {
 						rid!("[modules:/zaudioevententity.class].entitytype")
 					} else {
 						rid!("[modules:/zaudioevententity.class].pc_entitytype")
@@ -2067,7 +2060,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							value: Variant::Resource(
 								false,
 								Some(ResourceReference {
-									resource: file,
+									id: file,
 									flags: ReferenceFlags {
 										reference_type: ReferenceType::Normal,
 										..Default::default()
@@ -2091,7 +2084,7 @@ pub async fn add_game_browser_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							entity_id.to_owned(),
 							sub_entity.parent.to_owned(),
 							sub_entity.name.to_owned(),
-							sub_entity.factory.resource.to_owned(),
+							sub_entity.factory.id,
 							false
 						)]
 					}))
@@ -2222,7 +2215,7 @@ pub async fn add_project_file_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 					})
 					.unwrap_or_else(|| factory.to_string().into()),
 				factory: ResourceReference {
-					resource: factory,
+					id: factory,
 					flags: Default::default()
 				},
 				blueprint,
@@ -2238,7 +2231,7 @@ pub async fn add_project_file_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							entity_id.to_owned(),
 							sub_entity.parent.to_owned(),
 							sub_entity.name.to_owned(),
-							sub_entity.factory.resource.to_owned(),
+							sub_entity.factory.id,
 							false
 						)]
 					}))
@@ -2284,7 +2277,7 @@ pub async fn add_project_file_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 				},
 				name: name.into(),
 				factory: ResourceReference {
-					resource: if let Some(game) = app_state.game.load().as_ref()
+					id: if let Some(game) = app_state.game.load().as_ref()
 						&& game.version() == GlacierGame::FL
 					{
 						rid!("[modules:/zaudioevententity.class].entitytype")
@@ -2308,7 +2301,7 @@ pub async fn add_project_file_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							value: Variant::Resource(
 								false,
 								Some(ResourceReference {
-									resource: wwev_id,
+									id: wwev_id,
 									flags: ReferenceFlags {
 										reference_type: ReferenceType::Normal,
 										..Default::default()
@@ -2332,7 +2325,7 @@ pub async fn add_project_file_item(app: &AppHandle, editor_id: Uuid, parent_id: 
 							entity_id.to_owned(),
 							sub_entity.parent.to_owned(),
 							sub_entity.name.to_owned(),
-							sub_entity.factory.resource.to_owned(),
+							sub_entity.factory.id,
 							false
 						)]
 					}))
@@ -3071,7 +3064,7 @@ pub async fn restore_to_original(app: &AppHandle, editor_id: Uuid, entity_id: En
 						entity_id.to_owned(),
 						sub_entity.parent.to_owned(),
 						sub_entity.name.to_owned(),
-						sub_entity.factory.resource.to_owned(),
+						sub_entity.factory.id,
 						reverse_parent_refs.contains(&entity_id)
 					)]
 				}))
@@ -3164,7 +3157,7 @@ pub async fn restore_to_original(app: &AppHandle, editor_id: Uuid, entity_id: En
 						entity_id.to_owned(),
 						sub_entity.parent.to_owned(),
 						sub_entity.name.to_owned(),
-						sub_entity.factory.resource.to_owned(),
+						sub_entity.factory.id,
 						reverse_parent_refs.contains(&entity_id)
 					)]
 				}))

@@ -97,11 +97,10 @@ pub async fn initialise_resource_overview(
 		.into_par_iter()
 		.map(|dep| {
 			(
-				Hash(dep.resource),
-				game.resource_type(dep.resource),
-				dep.resource.get_path_or_hint(),
-				dep.flags,
-				game.resource_exists(dep.resource)
+				Hash(dep.id),
+				game.resource_type(dep.id),
+				dep.id.get_path_or_hint(),
+				dep.flags
 			)
 		})
 		.collect::<Vec<_>>();
@@ -257,8 +256,8 @@ pub async fn initialise_resource_overview(
 						let mut texture = TextureMap::from_memory(&res_data, game.version().into())
 							.context("Couldn't process texture data")?;
 
-						if let Some(texd_depend) = res_meta.references.first() {
-							let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
+						if let Some(texd) = res_meta.references.first() {
+							let (_, texd_data) = game.extract_latest_resource(texd.id)?;
 							let mipblock = MipblockData::from_memory(&texd_data, game.version().into())
 								.context("Couldn't process TEXD data")?;
 							texture.set_mipblock1(mipblock);
@@ -690,11 +689,7 @@ pub async fn initialise_resource_overview(
 						let (res_meta, res_data) = game.extract_latest_resource(hash)?;
 
 						let (locr_meta, locr_data) = game.extract_latest_resource(
-							res_meta
-								.references
-								.first()
-								.context("No LOCR dependency on LINE")?
-								.resource
+							res_meta.references.first().context("No LOCR dependency on LINE")?.id
 						)?;
 
 						let locr = {
@@ -806,7 +801,7 @@ pub async fn initialise_resource_overview(
 						json: {
 							let (matt_meta, matt_data) = game.extract_latest_resource(hash)?;
 							let (matb_meta, matb_data) = game.extract_latest_resource(
-								matt_meta.references.get(1).context("No MATB dependency")?.resource
+								matt_meta.references.get(1).context("No MATB dependency")?.id
 							)?;
 
 							let material = MaterialEntity::parse(&matt_data, &matt_meta, &matb_data, &matb_meta)
@@ -1172,8 +1167,8 @@ pub fn extract_file(
 					let mut texture = TextureMap::from_memory(&res_data, game.version().into())
 						.context("Couldn't process texture data")?;
 
-					if let Some(texd_depend) = res_meta.references.first() {
-						let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
+					if let Some(texd) = res_meta.references.first() {
+						let (_, texd_data) = game.extract_latest_resource(texd.id)?;
 
 						let mip_block = MipblockData::from_memory(&texd_data, game.version().into())
 							.context("Couldn't process TEXD data")?;
@@ -1689,7 +1684,7 @@ pub fn extract_file(
 		ExtractKind::MaterialEntity => {
 			let (matt_meta, matt_data) = game.extract_latest_resource(id)?;
 			let (matb_meta, matb_data) =
-				game.extract_latest_resource(matt_meta.references.get(1).context("No MATB dependency")?.resource)?;
+				game.extract_latest_resource(matt_meta.references.get(1).context("No MATB dependency")?.id)?;
 
 			vec![ExtractedFile {
 				suffix: ".material.entity.json".into(),
@@ -1720,8 +1715,8 @@ pub fn extract_file(
 			let mut texture =
 				TextureMap::from_memory(&res_data, game.version().into()).context("Couldn't process texture data")?;
 
-			if let Some(texd_depend) = res_meta.references.first() {
-				let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
+			if let Some(texd) = res_meta.references.first() {
+				let (_, texd_data) = game.extract_latest_resource(texd.id)?;
 
 				let mip_block = MipblockData::from_memory(&texd_data, game.version().into())
 					.context("Couldn't process TEXD data")?;
@@ -1730,7 +1725,7 @@ pub fn extract_file(
 
 			let meta = TextureMetadata {
 				text: id,
-				texd: res_meta.references.first().map(|x| x.resource),
+				texd: res_meta.references.first().map(|x| x.id),
 				texture_type: texture.texture_type().into(),
 				format: texture.format().into(),
 				interpret_as: texture.interpret_as().unwrap_or(InterpretAs::Normal).into()
@@ -1878,11 +1873,10 @@ pub async fn handle_resource_overview_event(app: &AppHandle, id: Uuid, event: Re
 										.into_par_iter()
 										.map(|dep| {
 											(
-												Hash(dep.resource),
-												game.resource_type(dep.resource),
-												dep.resource.get_path_or_hint(),
-												dep.flags,
-												game.resource_exists(dep.resource)
+												Hash(dep.id),
+												game.resource_type(dep.id),
+												dep.id.get_path_or_hint(),
+												dep.flags
 											)
 										})
 										.collect(),
@@ -1956,11 +1950,10 @@ pub async fn handle_resource_overview_event(app: &AppHandle, id: Uuid, event: Re
 										.into_par_iter()
 										.map(|dep| {
 											(
-												Hash(dep.resource),
-												game.resource_type(dep.resource),
-												dep.resource.get_path_or_hint(),
-												dep.flags,
-												game.resource_exists(dep.resource)
+												Hash(dep.id),
+												game.resource_type(dep.id),
+												dep.id.get_path_or_hint(),
+												dep.flags
 											)
 										})
 										.collect(),
@@ -2027,11 +2020,10 @@ pub async fn handle_resource_overview_event(app: &AppHandle, id: Uuid, event: Re
 					.into_par_iter()
 					.map(|dep| {
 						(
-							Hash(dep.resource),
-							game.resource_type(dep.resource),
-							dep.resource.get_path_or_hint(),
-							dep.flags,
-							game.resource_exists(dep.resource)
+							Hash(dep.id),
+							game.resource_type(dep.id),
+							dep.id.get_path_or_hint(),
+							dep.flags
 						)
 					})
 					.collect::<Vec<_>>();

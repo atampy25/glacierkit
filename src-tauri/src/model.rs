@@ -1092,7 +1092,7 @@ nesting::nest! {
 					files: Vec<(PathBuf, bool)>
 				},
 
-				FileActions {
+				SetFileActions {
 					#[debug(skip)]
 					files: Vec<(PathBuf, Vec<(String, String, FileAction)>)>
 				},
@@ -1373,10 +1373,10 @@ nesting::nest! {
 
 						size: u32,
 
-						/// Hash, type, path/hint, flags, is actually in current game version
+						/// Hash, type, path/hint, flags
 						#[debug(skip)]
-						#[specta(type = Vec<(String, String, Option<String>, ReferenceFlags, bool)>)]
-						dependencies: Vec<(Hash, Option<ResourceType>, Option<EcoString>, ReferenceFlags, bool)>,
+						#[specta(type = Vec<(String, String, Option<String>, ReferenceFlags)>)]
+						dependencies: Vec<(Hash, Option<ResourceType>, Option<EcoString>, ReferenceFlags)>,
 
 						/// Hash, type, path/hint
 						#[debug(skip)]

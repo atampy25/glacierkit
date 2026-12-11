@@ -502,7 +502,7 @@ impl GameFiles for VanillaGame {
 						.iter()
 						.map(|(res_id, flags)| {
 							Ok(ResourceReference {
-								resource: res_id.try_into()?,
+								id: res_id.try_into()?,
 								flags: ReferenceFlags::from_rpkg_rs(*flags, self.languages())
 									.context("Invalid reference language")?
 							})
@@ -540,7 +540,7 @@ impl GameFiles for VanillaGame {
 					.references
 					.get(factory.blueprint_index_in_resource_header as usize)
 					.context("Blueprint referenced in factory does not exist in dependencies")?
-					.resource;
+					.id;
 
 				let (tblu_meta, tblu_data) = self
 					.extract_latest_resource(blueprint_hash)
@@ -772,10 +772,10 @@ impl GameFiles for ProjectOverlay {
 						.game
 						.extract_latest_metadata(*id)
 						.ok()
-						.map(|m| m.references.into_iter().map(|r| r.resource).collect::<Vec<_>>())
+						.map(|m| m.references.into_iter().map(|r| r.id).collect::<Vec<_>>())
 						.unwrap_or_default();
 
-					let new_refs = state.metadata.references.iter().map(|r| r.resource).collect::<Vec<_>>();
+					let new_refs = state.metadata.references.iter().map(|r| r.id).collect::<Vec<_>>();
 
 					for old_ref in &old_refs {
 						if !new_refs.contains(old_ref)
@@ -867,7 +867,7 @@ impl GameFiles for ProjectOverlay {
 						.references
 						.get(factory.blueprint_index_in_resource_header as usize)
 						.context("Blueprint referenced in factory does not exist in dependencies")?
-						.resource;
+						.id;
 
 					let (tblu_meta, tblu_data) = self
 						.extract_latest_resource(blueprint_hash)

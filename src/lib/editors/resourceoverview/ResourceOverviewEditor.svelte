@@ -467,8 +467,8 @@
 							use:help={{ title: "References", description: "Other resources that this resource depends on, listed in the order stored in the game files." }}
 						>
 							<VList data={dependencies.filter((a) => `${a[0]}.${a[1]}|${a[2]}`.toLowerCase().includes(refSearch.toLowerCase()))} getKey={(a) => a[0]}>
-								{#snippet children([hash, type, path, flags, inGame])}
-									{#if inGame}
+								{#snippet children([hash, type, path, flags])}
+									{#if type}
 										<ClickableTile
 											style="min-height: unset"
 											class="mb-2"

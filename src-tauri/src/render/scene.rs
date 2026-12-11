@@ -240,8 +240,8 @@ fn process_texture(world: &mut World, text: RuntimeID) -> Handle<Image> {
 					let mut texture = TextureMap::from_memory(&res_data, game.version().into())
 						.context("Couldn't process texture data")?;
 
-					if full_res && let Some(texd_depend) = res_meta.references.first() {
-						let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
+					if full_res && let Some(texd) = res_meta.references.first() {
+						let (_, texd_data) = game.extract_latest_resource(texd.id)?;
 						let mipblock = MipblockData::from_memory(&texd_data, game.version().into())
 							.context("Couldn't process TEXD data")?;
 						texture.set_mipblock1(mipblock);
@@ -307,8 +307,8 @@ fn process_specular_texture(world: &mut World, text: RuntimeID) -> (Handle<Image
 							let mut texture = TextureMap::from_memory(&res_data, game.version().into())
 								.context("Couldn't process texture data")?;
 
-							if full_res && let Some(texd_depend) = res_meta.references.first() {
-								let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
+							if full_res && let Some(texd) = res_meta.references.first() {
+								let (_, texd_data) = game.extract_latest_resource(texd.id)?;
 								let mipblock = MipblockData::from_memory(&texd_data, game.version().into())
 									.context("Couldn't process TEXD data")?;
 								texture.set_mipblock1(mipblock);
@@ -349,8 +349,8 @@ fn process_specular_texture(world: &mut World, text: RuntimeID) -> (Handle<Image
 							let mut texture = TextureMap::from_memory(&res_data, game.version().into())
 								.context("Couldn't process texture data")?;
 
-							if let Some(texd_depend) = res_meta.references.first() {
-								let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
+							if let Some(texd) = res_meta.references.first() {
+								let (_, texd_data) = game.extract_latest_resource(texd.id)?;
 								let mipblock = MipblockData::from_memory(&texd_data, game.version().into())
 									.context("Couldn't process TEXD data")?;
 								texture.set_mipblock1(mipblock);
@@ -470,7 +470,7 @@ fn process_material(
 							})
 						}) {
 						if let Variant::Resource(_, value) = val {
-							value.as_ref().map(|x| x.resource)
+							value.as_ref().map(|x| x.id)
 						} else {
 							None
 						}
@@ -565,7 +565,7 @@ fn process_material(
 								})
 							}) {
 							if let Variant::Resource(_, value) = val {
-								value.as_ref().map(|x| x.resource)
+								value.as_ref().map(|x| x.id)
 							} else {
 								None
 							}
@@ -609,7 +609,7 @@ fn process_material(
 							})
 						}) {
 						if let Variant::Resource(_, value) = val {
-							value.as_ref().map(|x| x.resource)
+							value.as_ref().map(|x| x.id)
 						} else {
 							None
 						}
@@ -644,7 +644,7 @@ fn process_material(
 							})
 						}) {
 						if let Variant::Resource(_, value) = val {
-							value.as_ref().map(|x| x.resource)
+							value.as_ref().map(|x| x.id)
 						} else {
 							None
 						}
@@ -912,7 +912,7 @@ fn process_prim(
 					let material = if let Some(material_id) = res_meta
 						.references
 						.get(obj.prim_mesh().prim_object.material_id as usize)
-						.map(|x| x.resource)
+						.map(|x| x.id)
 					{
 						if let Some((override_id, override_props)) = material_overrides.get(&material_id) {
 							process_material(

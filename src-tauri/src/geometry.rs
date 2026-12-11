@@ -136,8 +136,8 @@ pub fn gltf_process_texture(game: &impl GameFiles, text: RuntimeID) -> Result<im
 	let mut texture =
 		TextureMap::from_memory(&res_data, game.version().into()).context("Couldn't process texture data")?;
 
-	if let Some(texd_depend) = res_meta.references.first() {
-		let (_, texd_data) = game.extract_latest_resource(texd_depend.resource)?;
+	if let Some(texd) = res_meta.references.first() {
+		let (_, texd_data) = game.extract_latest_resource(texd.id)?;
 		let mipblock =
 			MipblockData::from_memory(&texd_data, game.version().into()).context("Couldn't process TEXD data")?;
 		texture.set_mipblock1(mipblock);
@@ -267,7 +267,7 @@ pub fn gltf_process_material(
 					})
 				}) {
 				if let Variant::Resource(_, value) = val {
-					value.as_ref().map(|x| x.resource)
+					value.as_ref().map(|x| x.id)
 				} else {
 					None
 				}
@@ -351,7 +351,7 @@ pub fn gltf_process_material(
 					})
 				}) {
 				if let Variant::Resource(_, value) = val {
-					value.as_ref().map(|x| x.resource)
+					value.as_ref().map(|x| x.id)
 				} else {
 					None
 				}
@@ -389,7 +389,7 @@ pub fn gltf_process_material(
 					})
 				}) {
 				if let Variant::Resource(_, value) = val {
-					value.as_ref().map(|x| x.resource)
+					value.as_ref().map(|x| x.id)
 				} else {
 					None
 				}
@@ -422,7 +422,7 @@ pub fn gltf_process_material(
 					})
 				}) {
 				if let Variant::Resource(_, value) = val {
-					value.as_ref().map(|x| x.resource)
+					value.as_ref().map(|x| x.id)
 				} else {
 					None
 				}
@@ -674,7 +674,7 @@ pub fn gltf_process_prim(
 					.collect(),
 				material: references
 					.get(mesh.prim_mesh().prim_object.material_id as usize)
-					.map(|r| r.resource)
+					.map(|r| r.id)
 			}
 		})
 		.collect();
@@ -977,19 +977,19 @@ pub fn instantiate_scene(game: &impl GameFiles, entity: &Entity) -> Result<Insta
 		}
 
 		for (id, sub_entity) in entity.sub_entities.iter().filter(|(id, _)| !exclude.contains(id)) {
-			let factories = if let Some(ty) = game.resource_type(sub_entity.factory.resource)
+			let factories = if let Some(ty) = game.resource_type(sub_entity.factory.id)
 				&& ty == "ASET"
 			{
-				game.extract_latest_metadata(sub_entity.factory.resource)?
+				game.extract_latest_metadata(sub_entity.factory.id)?
 					.references
 					.into_iter()
 					.rev()
 					.skip(1)
 					.rev()
-					.map(|x| x.resource)
+					.map(|x| x.id)
 					.collect_vec()
 			} else {
-				vec![sub_entity.factory.resource]
+				vec![sub_entity.factory.id]
 			};
 
 			if factories.len() == 1 && !game.resource_type(factories[0]).is_some_and(|x| x == "TEMP") {
@@ -1922,11 +1922,8 @@ pub fn get_scene_geometry(
 					.extract_latest_metadata(factory)?
 					.references
 					.iter()
-					.find_map(|x| {
-						game.resource_type(x.resource)
-							.is_some_and(|ty| ty == "MATI")
-							.then_some(x.resource)
-					})
+					.map(|x| x.id)
+					.find(|&id| game.resource_type(id).is_some_and(|ty| ty == "MATI"))
 					.context("No MATI present on MATT")?;
 
 				let overridden_material =
@@ -1952,7 +1949,7 @@ pub fn get_scene_geometry(
 						)?
 						.and_then(|val| if let Variant::Resource(_, val) = val { val } else { None })
 					{
-						dest.resource
+						dest.id
 					} else {
 						this_material
 					};
@@ -2135,9 +2132,9 @@ pub fn get_scene_geometry(
 										game.extract_latest_metadata(*factory)?
 											.references
 											.into_iter()
-											.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "ECPB"))
+											.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "ECPB"))
 											.context("No blueprint dependency on ECPT")?
-											.resource
+											.id
 									)?
 									.1;
 
@@ -2172,10 +2169,8 @@ pub fn get_scene_geometry(
 										get_property_value(game, scenes, scene_id, scene, None, id, &property)?
 										&& let Variant::Resource(_, Some(new_material)) = value
 									{
-										material_overrides.insert(
-											to_overwrite.try_into()?,
-											(new_material.resource, Default::default())
-										);
+										material_overrides
+											.insert(to_overwrite.try_into()?, (new_material.id, Default::default()));
 									}
 								}
 							}
@@ -2190,7 +2185,7 @@ pub fn get_scene_geometry(
 				transform,
 				data: GeomEntityData::Geometry {
 					scale,
-					prim: prim.resource,
+					prim: prim.id,
 					material_overrides
 				}
 			});
@@ -2438,11 +2433,8 @@ pub fn get_scene_geometry(
 					.extract_latest_metadata(factory)?
 					.references
 					.iter()
-					.find_map(|x| {
-						game.resource_type(x.resource)
-							.is_some_and(|ty| ty == "MATI")
-							.then_some(x.resource)
-					})
+					.map(|x| x.id)
+					.find(|&id| game.resource_type(id).is_some_and(|ty| ty == "MATI"))
 					.context("No MATI present on MATT")?;
 
 				let overridden_material =
@@ -2468,7 +2460,7 @@ pub fn get_scene_geometry(
 						)?
 						.and_then(|val| if let Variant::Resource(_, val) = val { val } else { None })
 					{
-						dest.resource
+						dest.id
 					} else {
 						this_material
 					};

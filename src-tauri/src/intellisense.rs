@@ -317,9 +317,9 @@ impl Intellisense {
 			matt_meta
 				.references
 				.iter()
-				.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "MATB"))
+				.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "MATB"))
 				.context("MATT has no MATB dependency")?
-				.resource
+				.id
 		)?;
 
 		self.matt_properties.pin().insert(
@@ -397,19 +397,19 @@ impl Intellisense {
 
 				found.extend(
 					{
-						if let Some(ty) = game.resource_type(targeted.factory.resource)
+						if let Some(ty) = game.resource_type(targeted.factory.id)
 							&& ty == "ASET"
 						{
-							game.extract_latest_metadata(targeted.factory.resource)?
+							game.extract_latest_metadata(targeted.factory.id)?
 								.references
 								.into_iter()
 								.rev()
 								.skip(1)
 								.rev()
-								.map(|x| x.resource)
+								.map(|x| x.id)
 								.collect_vec()
 						} else {
-							vec![targeted.factory.resource.to_owned()]
+							vec![targeted.factory.id]
 						}
 					}
 					.into_par_iter()
@@ -441,11 +441,11 @@ impl Intellisense {
 															.references
 															.into_iter()
 															.find(|x| {
-																game.resource_type(x.resource)
+																game.resource_type(x.id)
 																	.is_some_and(|ty| ty == "UICB")
 															})
 															.context("No blueprint dependency on UICT")?
-															.resource
+															.id
 													)?
 													.1
 												)?
@@ -497,7 +497,7 @@ impl Intellisense {
 														Variant::Resource(
 															false,
 															texture.map(|texture| ResourceReference {
-																resource: texture,
+																id: texture,
 																flags: ReferenceFlags {
 																	reference_type: ReferenceType::Normal,
 																	..Default::default()
@@ -615,11 +615,9 @@ impl Intellisense {
 												game.extract_latest_metadata(factory)?
 													.references
 													.into_iter()
-													.find(|x| {
-														game.resource_type(x.resource).is_some_and(|ty| ty == "ECPB")
-													})
+													.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "ECPB"))
 													.context("No blueprint dependency on ECPT")?
-													.resource
+													.id
 											)?
 											.1;
 
@@ -690,11 +688,9 @@ impl Intellisense {
 												game.extract_latest_metadata(factory)?
 													.references
 													.into_iter()
-													.find(|x| {
-														game.resource_type(x.resource).is_some_and(|ty| ty == "AIBB")
-													})
+													.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "AIBB"))
 													.context("No blueprint dependency on AIBX")?
-													.resource
+													.id
 											)?
 											.1;
 
@@ -798,19 +794,19 @@ impl Intellisense {
 			return Ok(Some((property_data.value.to_owned(), property_data.post_init)));
 		}
 
-		for factory in if let Some(ty) = game.resource_type(targeted.factory.resource)
+		for factory in if let Some(ty) = game.resource_type(targeted.factory.id)
 			&& ty == "ASET"
 		{
-			game.extract_latest_metadata(targeted.factory.resource)?
+			game.extract_latest_metadata(targeted.factory.id)?
 				.references
 				.into_iter()
 				.rev()
 				.skip(1)
 				.rev()
-				.map(|x| x.resource)
+				.map(|x| x.id)
 				.collect_vec()
 		} else {
-			vec![targeted.factory.resource.to_owned()]
+			vec![targeted.factory.id]
 		} {
 			if let Some(ty) = game.resource_type(factory) {
 				match ty.as_ref() {
@@ -839,9 +835,9 @@ impl Intellisense {
 										game.extract_latest_metadata(factory)?
 											.references
 											.into_iter()
-											.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "UICB"))
+											.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "UICB"))
 											.context("No blueprint dependency on UICT")?
-											.resource
+											.id
 									)?
 									.1
 								)?
@@ -894,7 +890,7 @@ impl Intellisense {
 											Variant::Resource(
 												false,
 												texture.map(|texture| ResourceReference {
-													resource: texture,
+													id: texture,
 													flags: ReferenceFlags {
 														reference_type: ReferenceType::Normal,
 														..Default::default()
@@ -1014,9 +1010,9 @@ impl Intellisense {
 								game.extract_latest_metadata(factory)?
 									.references
 									.into_iter()
-									.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "ECPB"))
+									.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "ECPB"))
 									.context("No blueprint dependency on ECPT")?
-									.resource
+									.id
 							)?
 							.1;
 
@@ -1079,9 +1075,9 @@ impl Intellisense {
 								game.extract_latest_metadata(factory)?
 									.references
 									.into_iter()
-									.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "AIBB"))
+									.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "AIBB"))
 									.context("No blueprint dependency on AIBX")?
-									.resource
+									.id
 							)?
 							.1;
 
@@ -1201,19 +1197,19 @@ impl Intellisense {
 		}
 
 		let (fac_input, fac_output): (Vec<_>, Vec<_>) = {
-			if let Some(ty) = game.resource_type(targeted.factory.resource)
+			if let Some(ty) = game.resource_type(targeted.factory.id)
 				&& ty == "ASET"
 			{
-				game.extract_latest_metadata(targeted.factory.resource)?
+				game.extract_latest_metadata(targeted.factory.id)?
 					.references
 					.into_iter()
 					.rev()
 					.skip(1)
 					.rev()
-					.map(|x| x.resource)
+					.map(|x| x.id)
 					.collect_vec()
 			} else {
-				vec![targeted.factory.resource.to_owned()]
+				vec![targeted.factory.id]
 			}
 		}
 		.into_par_iter()
@@ -1250,11 +1246,10 @@ impl Intellisense {
 														.references
 														.into_iter()
 														.find(|x| {
-															game.resource_type(x.resource)
-																.is_some_and(|ty| ty == "UICB")
+															game.resource_type(x.id).is_some_and(|ty| ty == "UICB")
 														})
 														.context("No blueprint dependency on UICT")?
-														.resource
+														.id
 												)?
 												.1
 										)?
@@ -1309,12 +1304,9 @@ impl Intellisense {
 							let dswb_hash = wswt_meta
 								.references
 								.into_iter()
-								.find(|x| {
-									game.resource_type(x.resource)
-										.is_some_and(|ty| ty == "DSWB" || ty == "WSWB")
-								})
+								.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "DSWB" || ty == "WSWB"))
 								.context("No blueprint dependency on WSWT")?
-								.resource;
+								.id;
 
 							let dswb_data = game.extract_latest_resource(dswb_hash)?.1;
 
@@ -1389,9 +1381,9 @@ impl Intellisense {
 							let wsgb_hash = wsgt_meta
 								.references
 								.into_iter()
-								.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "WSGB"))
+								.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "WSGB"))
 								.context("No blueprint dependency on WSWT")?
-								.resource;
+								.id;
 
 							let wsgb_data = game.extract_latest_resource(wsgb_hash)?.1;
 
@@ -1480,19 +1472,19 @@ impl Intellisense {
 
 		let targeted = entity.sub_entities.get(&sub_entity).context("No such sub-entity")?;
 
-		for factory in if let Some(ty) = game.resource_type(targeted.factory.resource)
+		for factory in if let Some(ty) = game.resource_type(targeted.factory.id)
 			&& ty == "ASET"
 		{
-			game.extract_latest_metadata(targeted.factory.resource)?
+			game.extract_latest_metadata(targeted.factory.id)?
 				.references
 				.into_iter()
 				.rev()
 				.skip(1)
 				.rev()
-				.map(|x| x.resource)
+				.map(|x| x.id)
 				.collect_vec()
 		} else {
-			vec![targeted.factory.resource.to_owned()]
+			vec![targeted.factory.id]
 		} {
 			if let Some(ty) = game.resource_type(factory)
 				&& ty.as_ref() == "TEMP"
@@ -1509,7 +1501,7 @@ impl Intellisense {
 			game.extract_latest_metadata(targeted.blueprint)?
 				.references
 				.into_iter()
-				.map(|x| x.resource)
+				.map(|x| x.id)
 				.collect_vec()
 		} else {
 			vec![targeted.blueprint]

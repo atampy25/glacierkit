@@ -200,7 +200,7 @@ pub async fn start_content_search(
 											let blueprint_hash = temp_meta
 												.references
 												.get(factory.blueprint_index_in_resource_header as usize)?
-												.resource;
+												.id;
 
 											let tblu_rrid = game.to_rrid(blueprint_hash);
 
@@ -333,7 +333,7 @@ pub async fn start_content_search(
 										partition.read_resource(resource_id).ok()?
 									);
 
-									let locr_id = res_meta.references.first()?.resource;
+									let locr_id = res_meta.references.first()?.id;
 
 									let locr = cached_locrs
 										.entry(locr_id)

@@ -502,7 +502,7 @@
 				await replaceTree(request.data.files)
 				break
 
-			case "fileActions":
+			case "setFileActions":
 				Object.assign(fileActions, Object.fromEntries(request.data.files))
 				break
 

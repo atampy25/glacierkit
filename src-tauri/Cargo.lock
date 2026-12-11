@@ -11,9 +11,9 @@ dependencies = ["lazy_static", "regex"]
 
 [[package]]
 name = "ab_glyph"
-version = "0.2.32"
+version = "0.2.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "01c0457472c38ea5bd1c3b5ada5e368271cb550be7a4ca4a0b4634e9913f6cc2"
+checksum = "79faae4620f45232f599d9bc7b290f88247a0834162c4495ab2f02d60004adfb"
 dependencies = ["ab_glyph_rasterizer", "owned_ttf_parser"]
 
 [[package]]
@@ -517,7 +517,7 @@ dependencies = ["portable-atomic", "portable-atomic-util"]
 [[package]]
 name = "auto_context"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/quickentity-rs?branch=v3.2#791950f2e8a22667ce2dc7d7955b57e7dfcdf084"
+source = "git+https://github.com/atampy25/quickentity-rs?branch=v3.2#e75338850a95d6d3207488d42dbc89288fb13d04"
 
 [[package]]
 name = "autocfg"
@@ -530,7 +530,7 @@ name = "av-scenechange"
 version = "0.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0f321d77c20e19b92c39e7471cf986812cbb46659d2af674adc4331ef3f18394"
-dependencies = ["aligned", "anyhow", "arg_enum_proc_macro", "arrayvec", "log", "num-rational", "num-traits", "pastey 0.1.1", "rayon", "thiserror 2.0.21", "v_frame", "y4m"]
+dependencies = ["aligned", "anyhow", "arg_enum_proc_macro", "arrayvec", "log", "num-rational", "num-traits", "pastey", "rayon", "thiserror 2.0.21", "v_frame", "y4m"]
 
 [[package]]
 name = "av1-grain"
@@ -2256,7 +2256,7 @@ name = "blake3"
 version = "1.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "68fe79e887dd9b3d00ffb29973ff39df3d99b81e6fefbde49636989bd56264d6"
-dependencies = ["arrayvec", "cc", "cfg-if", "constant_time_eq", "cpufeatures 0.3.2"]
+dependencies = ["arrayvec", "cc", "cfg-if", "constant_time_eq", "cpufeatures 0.3.1"]
 
 [[package]]
 name = "blanket"
@@ -2573,7 +2573,7 @@ name = "chacha20"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
-dependencies = ["cfg-if", "cpufeatures 0.3.2", "rand_core 0.10.1"]
+dependencies = ["cfg-if", "cpufeatures 0.3.1", "rand_core 0.10.1"]
 
 [[package]]
 name = "chrono"
@@ -2892,9 +2892,9 @@ dependencies = ["libc"]
 
 [[package]]
 name = "cpufeatures"
-version = "0.3.2"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
+checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
 dependencies = ["libc"]
 
 [[package]]
@@ -3007,24 +3007,10 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "darling"
-version = "0.23.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25ae13da2f202d56bd7f91c25fba009e7717a1e4a1cc98a76d844b65ae912e9d"
-dependencies = ["darling_core 0.23.0", "darling_macro 0.23.0"]
-
-[[package]]
-name = "darling"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed17f5901b6630b993ca003def43f2f8ef4014fc13b047b57aad617ff32bc2ec"
-dependencies = ["darling_core 0.24.1", "darling_macro 0.24.1"]
-
-[[package]]
-name = "darling_core"
-version = "0.23.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9865a50f7c335f53564bb694ef660825eb8610e0a53d3e11bf1b0d3df31e03b0"
-dependencies = ["ident_case", "proc-macro2", "quote", "strsim", "syn 2.0.119"]
+dependencies = ["darling_core", "darling_macro"]
 
 [[package]]
 name = "darling_core"
@@ -3035,17 +3021,10 @@ dependencies = ["ident_case", "proc-macro2", "quote", "strsim", "syn 3.0.10"]
 
 [[package]]
 name = "darling_macro"
-version = "0.23.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac3984ec7bd6cfa798e62b4a642426a5be0e68f9401cfc2a01e3fa9ea2fcdb8d"
-dependencies = ["darling_core 0.23.0", "quote", "syn 2.0.119"]
-
-[[package]]
-name = "darling_macro"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ac7135c3ef02b2f7833bbeb1be5ba7f966dcde8a87c6b87f65a778d71a02785"
-dependencies = ["darling_core 0.24.1", "quote", "syn 3.0.10"]
+dependencies = ["darling_core", "quote", "syn 3.0.10"]
 
 [[package]]
 name = "dashmap"
@@ -3368,12 +3347,6 @@ version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2dca6141d10838e13f9b166c190254a3f9b5d8379521f9b7510810061cef17a4"
 dependencies = ["serde"]
-
-[[package]]
-name = "edit-distance"
-version = "2.2.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "324d428080b707bac399325341bd61af5ded1b30f33b7c949792ca464733c2d5"
 
 [[package]]
 name = "educe"
@@ -4719,22 +4692,21 @@ dependencies = ["binrw 0.15.2", "byteorder", "crc32fast", "extended-tea", "nalge
 [[package]]
 name = "glacier-bin1"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#af3ed3fa03f1979e571035eceb2aea90459aecc0"
-dependencies = ["ecow", "facet", "glacier-bin1-core", "glacier-bin1-fl", "glacier-bin1-h1", "glacier-bin1-h2", "glacier-bin1-h3", "serde_json", "thiserror 2.0.21", "tracing", "tryvial"]
+source = "git+https://github.com/atampy25/glacier-bin1#a66d68f6bb0cba99a0896573b10b55aced344484"
+dependencies = ["ecow", "facet", "glacier-bin1-core", "glacier-bin1-fl", "glacier-bin1-h1", "glacier-bin1-h2", "glacier-bin1-h3", "serde_json", "thiserror 2.0.21", "tracing"]
 
 [[package]]
 name = "glacier-bin1-codegen"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#af3ed3fa03f1979e571035eceb2aea90459aecc0"
-dependencies = ["Inflector", "codegen", "edit-distance", "lazy-regex", "rayon", "serde", "serde_json"]
+source = "git+https://github.com/atampy25/glacier-bin1#a66d68f6bb0cba99a0896573b10b55aced344484"
+dependencies = ["Inflector", "codegen", "lazy-regex", "rayon", "serde", "serde_json"]
 
 [[package]]
 name = "glacier-bin1-core"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#af3ed3fa03f1979e571035eceb2aea90459aecc0"
+source = "git+https://github.com/atampy25/glacier-bin1#a66d68f6bb0cba99a0896573b10b55aced344484"
 dependencies = [
 	"anyhow",
-	"bimap",
 	"bstringify",
 	"byteorder",
 	"crc32fast",
@@ -4752,20 +4724,19 @@ dependencies = [
 	"serde_with",
 	"static_init",
 	"thiserror 2.0.21",
-	"tracing",
-	"tryvial"
+	"tracing"
 ]
 
 [[package]]
 name = "glacier-bin1-derive"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#af3ed3fa03f1979e571035eceb2aea90459aecc0"
-dependencies = ["darling 0.23.0", "quote", "syn 2.0.119"]
+source = "git+https://github.com/atampy25/glacier-bin1#a66d68f6bb0cba99a0896573b10b55aced344484"
+dependencies = ["darling", "quote", "syn 3.0.10"]
 
 [[package]]
 name = "glacier-bin1-fl"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#af3ed3fa03f1979e571035eceb2aea90459aecc0"
+source = "git+https://github.com/atampy25/glacier-bin1#a66d68f6bb0cba99a0896573b10b55aced344484"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -4780,20 +4751,18 @@ dependencies = [
 	"linkme",
 	"mident",
 	"papaya",
-	"polonius-the-crab",
 	"rapidhash",
 	"serde",
 	"serde_json",
 	"serde_json_borrow",
 	"serde_with",
-	"static_init",
-	"tryvial"
+	"static_init"
 ]
 
 [[package]]
 name = "glacier-bin1-h1"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#af3ed3fa03f1979e571035eceb2aea90459aecc0"
+source = "git+https://github.com/atampy25/glacier-bin1#a66d68f6bb0cba99a0896573b10b55aced344484"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -4808,20 +4777,18 @@ dependencies = [
 	"linkme",
 	"mident",
 	"papaya",
-	"polonius-the-crab",
 	"rapidhash",
 	"serde",
 	"serde_json",
 	"serde_json_borrow",
 	"serde_with",
-	"static_init",
-	"tryvial"
+	"static_init"
 ]
 
 [[package]]
 name = "glacier-bin1-h2"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#af3ed3fa03f1979e571035eceb2aea90459aecc0"
+source = "git+https://github.com/atampy25/glacier-bin1#a66d68f6bb0cba99a0896573b10b55aced344484"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -4836,20 +4803,18 @@ dependencies = [
 	"linkme",
 	"mident",
 	"papaya",
-	"polonius-the-crab",
 	"rapidhash",
 	"serde",
 	"serde_json",
 	"serde_json_borrow",
 	"serde_with",
-	"static_init",
-	"tryvial"
+	"static_init"
 ]
 
 [[package]]
 name = "glacier-bin1-h3"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#af3ed3fa03f1979e571035eceb2aea90459aecc0"
+source = "git+https://github.com/atampy25/glacier-bin1#a66d68f6bb0cba99a0896573b10b55aced344484"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -4864,20 +4829,18 @@ dependencies = [
 	"linkme",
 	"mident",
 	"papaya",
-	"polonius-the-crab",
 	"rapidhash",
 	"serde",
 	"serde_json",
 	"serde_json_borrow",
 	"serde_with",
-	"static_init",
-	"tryvial"
+	"static_init"
 ]
 
 [[package]]
 name = "glacier-commons"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-commons#79618b37ccbe75b7dda8ae6f5858fb99ebb30e93"
+source = "git+https://github.com/atampy25/glacier-commons#660939892f0f97bd3e772fa217c6086b3696014a"
 dependencies = [
 	"arc-swap",
 	"better-rune-derive",
@@ -4913,7 +4876,7 @@ dependencies = [
 [[package]]
 name = "glacier-formats"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-formats#e8b6075ebf89a76fd45434b4b162ff4a5a8ac6bc"
+source = "git+https://github.com/atampy25/glacier-formats#a59df0621b02fcc807a9fccd636a2eaabea035fb"
 dependencies = [
 	"better-rune-derive",
 	"discrim",
@@ -5245,16 +5208,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
 
 [[package]]
-name = "higher-kinded-types"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e690f8474c6c5d8ff99656fcbc195a215acc3949481a8b0b3351c838972dc776"
-dependencies = ["macro_rules_attribute", "never-say-never", "paste"]
-
-[[package]]
 name = "hitman-behavior"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/hitman-behavior#26f734e01f36cfc8506aafb6d41b4a3a427ae72b"
+source = "git+https://github.com/atampy25/hitman-behavior#f5b44c80911c265711250e5b53eb364f53f869a9"
 dependencies = ["Inflector", "anyhow", "codegen", "ecow", "glacier-bin1", "lazy-regex", "rayon", "serde", "serde_json", "thiserror 2.0.21", "tryvial"]
 
 [[package]]
@@ -6637,19 +6593,6 @@ checksum = "6a1b95cd5421ec55b445b5ae102f5ea0e768de1f82bd3001e11f426c269c3aea"
 dependencies = ["libc"]
 
 [[package]]
-name = "macro_rules_attribute"
-version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b3ae8f6d608c795738406608304d30a2dfbdc8e58e44f7ba43236da5208ded3c"
-dependencies = ["macro_rules_attribute-proc_macro", "pastey 0.2.3"]
-
-[[package]]
-name = "macro_rules_attribute-proc_macro"
-version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
-
-[[package]]
 name = "malloc_buf"
 version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7008,12 +6951,6 @@ version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea5a57e17bde92d0f6002b9f5537f353c4271cfe59c31e191073ce4ba28940fa"
 dependencies = ["proc-macro2", "quote", "syn 2.0.119"]
-
-[[package]]
-name = "never-say-never"
-version = "6.6.666"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf5a574dadd7941adeaa71823ecba5e28331b8313fb2e1c6a5c7e5981ea53ad6"
 
 [[package]]
 name = "new_debug_unreachable"
@@ -7740,9 +7677,9 @@ checksum = "1a80800c0488c3a21695ea981a54918fbb37abf04f4d0720c453632255e2ff0e"
 
 [[package]]
 name = "owned_ttf_parser"
-version = "0.25.1"
+version = "0.24.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36820e9051aca1014ddc75770aab4d68bc1e9e632f0f5627c4086bc216fb583b"
+checksum = "490d3a563d3122bf7c911a59b0add9389e5ec0f5f0c3ac6b91ff235a0e6a7f90"
 dependencies = ["ttf-parser"]
 
 [[package]]
@@ -7847,12 +7784,6 @@ name = "pastey"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35fb2e5f958ec131621fdd531e9fc186ed768cbe395337403ae56c17a74c68ec"
-
-[[package]]
-name = "pastey"
-version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "pathdiff"
@@ -8041,13 +7972,6 @@ version = "3.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7ef68681b8567f8908e84dbaf3e0ca8d6200671d9c4b6b791b6ced20341465bb"
 dependencies = ["cfg-if", "concurrent-queue", "hermit-abi", "pin-project-lite", "rustix 1.1.6", "windows-sys 0.101.0"]
-
-[[package]]
-name = "polonius-the-crab"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec242d7eccbb2fd8b3b5b6e3cf89f94a91a800f469005b44d154359609f8af72"
-dependencies = ["higher-kinded-types", "never-say-never"]
 
 [[package]]
 name = "polycool"
@@ -8282,7 +8206,7 @@ dependencies = ["equivalent", "hashbrown 0.16.1"]
 [[package]]
 name = "quickentity-rs"
 version = "1.0.0"
-source = "git+https://github.com/atampy25/quickentity-rs?branch=v3.2#791950f2e8a22667ce2dc7d7955b57e7dfcdf084"
+source = "git+https://github.com/atampy25/quickentity-rs?branch=v3.2#e75338850a95d6d3207488d42dbc89288fb13d04"
 dependencies = [
 	"anyhow",
 	"auto_context",
@@ -9416,7 +9340,7 @@ name = "serde_with_macros"
 version = "3.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cff15a7c864bbec77d9586ca6822bc7c369bdf19e9243134a62b0b51ce26b31f"
-dependencies = ["darling 0.24.1", "proc-macro2", "quote", "syn 3.0.10"]
+dependencies = ["darling", "proc-macro2", "quote", "syn 3.0.10"]
 
 [[package]]
 name = "serialize-to-javascript"
@@ -9465,7 +9389,7 @@ name = "sha2"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
-dependencies = ["cfg-if", "cpufeatures 0.3.2", "digest 0.11.3"]
+dependencies = ["cfg-if", "cpufeatures 0.3.1", "digest 0.11.3"]
 
 [[package]]
 name = "sharded-slab"
@@ -9556,7 +9480,7 @@ dependencies = ["bstr", "unicode-segmentation"]
 [[package]]
 name = "simple-mod-framework"
 version = "3.0.0-rc.27"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#2ee7d37d89e17ba8794a0cf5d1030d272fb0ce4e"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#812dc3594d66d0ca046182fa36eb3e880a99f031"
 dependencies = [
 	"aho-corasick",
 	"anyhow",
@@ -9644,7 +9568,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-core"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#2ee7d37d89e17ba8794a0cf5d1030d272fb0ce4e"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#812dc3594d66d0ca046182fa36eb3e880a99f031"
 dependencies = [
 	"arc-trait",
 	"better-rune-derive",
@@ -9688,7 +9612,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-types"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#2ee7d37d89e17ba8794a0cf5d1030d272fb0ce4e"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#812dc3594d66d0ca046182fa36eb3e880a99f031"
 dependencies = [
 	"better-rune-derive",
 	"color-eyre",
@@ -10965,9 +10889,9 @@ dependencies = ["proc-macro2", "quote", "venial"]
 
 [[package]]
 name = "ttf-parser"
-version = "0.25.1"
+version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
+checksum = "5be21190ff5d38e8b4a2d3b6a3ae57f612cc39c96e83cedeaf7abc338a8bac4a"
 
 [[package]]
 name = "ttmap"

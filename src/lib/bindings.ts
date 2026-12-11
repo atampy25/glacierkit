@@ -1074,7 +1074,7 @@ export type FileBrowserRequest =
 			}
 	  }
 	| {
-			type: "fileActions"
+			type: "setFileActions"
 			data: {
 				files: [string, [string, string, FileAction][]][]
 			}
@@ -1720,8 +1720,8 @@ export type ResourceOverviewRequest_Deserialize = {
 		chunkPatch: string
 		pathOrHint: string | null
 		size: number
-		// Hash, type, path/hint, flags, is actually in current game version
-		dependencies: [string, string, string | null, ReferenceFlags_Deserialize, boolean][]
+		// Hash, type, path/hint, flags
+		dependencies: [string, string, string | null, ReferenceFlags_Deserialize][]
 		// Hash, type, path/hint
 		reverseDependencies: [string, string, string | null][]
 		changelog: ResourceChangelogEntry[]
@@ -1738,8 +1738,8 @@ export type ResourceOverviewRequest_Serialize = {
 		chunkPatch: string
 		pathOrHint: string | null
 		size: number
-		// Hash, type, path/hint, flags, is actually in current game version
-		dependencies: [string, string, string | null, ReferenceFlags_Serialize, boolean][]
+		// Hash, type, path/hint, flags
+		dependencies: [string, string, string | null, ReferenceFlags_Serialize][]
 		// Hash, type, path/hint
 		reverseDependencies: [string, string, string | null][]
 		changelog: ResourceChangelogEntry[]
@@ -1750,9 +1750,9 @@ export type ResourceOverviewRequest_Serialize = {
 
 export type ResourceReferenceProxy = ResourceReferenceProxy_Serialize | ResourceReferenceProxy_Deserialize
 
-export type ResourceReferenceProxy_Deserialize = string | ({ resource: string } & ReferenceFlags_Deserialize)
+export type ResourceReferenceProxy_Deserialize = string | ({ id: string } & ReferenceFlags_Deserialize)
 
-export type ResourceReferenceProxy_Serialize = string | ({ resource: string } & ReferenceFlags_Serialize)
+export type ResourceReferenceProxy_Serialize = string | ({ id: string } & ReferenceFlags_Serialize)
 
 export type ReverseReference = {
 	from: string

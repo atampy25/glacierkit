@@ -475,13 +475,8 @@ pub fn get_line_decoration(
 ) -> Result<Option<String>> {
 	let (res_meta, res_data) = game.extract_latest_resource(line)?;
 
-	let (locr_meta, locr_data) = game.extract_latest_resource(
-		res_meta
-			.references
-			.first()
-			.context("No LOCR dependency on LINE")?
-			.resource
-	)?;
+	let (locr_meta, locr_data) =
+		game.extract_latest_resource(res_meta.references.first().context("No LOCR dependency on LINE")?.id)?;
 
 	let locr = {
 		let mut iteration = 0;
@@ -562,11 +557,11 @@ pub fn get_decorations(
 	}
 
 	// Hint decoration for unknown paths
-	if sub_entity.factory.resource.get_path().is_none()
-		&& let Some(entry) = sub_entity.factory.resource.get_info()
+	if sub_entity.factory.id.get_path().is_none()
+		&& let Some(entry) = sub_entity.factory.id.get_info()
 		&& let Some(hint) = entry.hint
 	{
-		decorations.push((sub_entity.factory.resource.to_string(), hint.into()));
+		decorations.push((sub_entity.factory.id.to_string(), hint.into()));
 	}
 
 	if sub_entity.blueprint.get_path().is_none()
@@ -585,7 +580,7 @@ pub fn get_decorations(
 			}
 
 			Variant::Resource(_, Some(reference)) => {
-				let res = reference.resource;
+				let res = reference.id;
 				if game.resource_type(res).is_some_and(|x| x == "LINE") {
 					if let Ok(Some(decoration)) = get_line_decoration(game, tonytools_hash_list, res) {
 						decorations.push((res.to_string(), decoration));
@@ -602,7 +597,7 @@ pub fn get_decorations(
 				resource: Some(resource),
 				value
 			}) => {
-				let res = resource.resource;
+				let res = resource.id;
 				if game.resource_type(res).is_some_and(|x| x == "LINE") {
 					if let Ok(Some(decoration)) = get_line_decoration(game, tonytools_hash_list, res) {
 						decorations.push((res.to_string(), decoration));
@@ -646,7 +641,7 @@ pub fn get_decorations(
 				}
 
 				Variant::Resource(_, Some(reference)) => {
-					let res = reference.resource;
+					let res = reference.id;
 					if game.resource_type(res).is_some_and(|x| x == "LINE") {
 						if let Ok(Some(decoration)) = get_line_decoration(game, tonytools_hash_list, res) {
 							decorations.push((res.to_string(), decoration));
@@ -663,7 +658,7 @@ pub fn get_decorations(
 					resource: Some(resource),
 					value
 				}) => {
-					let res = resource.resource;
+					let res = resource.id;
 					if game.resource_type(res).is_some_and(|x| x == "LINE") {
 						if let Ok(Some(decoration)) = get_line_decoration(game, tonytools_hash_list, res) {
 							decorations.push((res.to_string(), decoration));
@@ -760,21 +755,19 @@ pub fn get_decorations(
 		}
 	}
 
-	if game
-		.resource_type(sub_entity.factory.resource)
-		.is_some_and(|ty| ty == "MATT")
+	if game.resource_type(sub_entity.factory.id).is_some_and(|ty| ty == "MATT")
 		&& let Some(mati) = game
-			.extract_latest_metadata(sub_entity.factory.resource)?
+			.extract_latest_metadata(sub_entity.factory.id)?
 			.references
 			.into_iter()
-			.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "MATI"))
+			.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "MATI"))
 		&& let Some(mate) = game
-			.extract_latest_metadata(mati.resource)?
+			.extract_latest_metadata(mati.id)?
 			.references
 			.into_iter()
-			.find(|x| game.resource_type(x.resource).is_some_and(|ty| ty == "MATE"))
+			.find(|x| game.resource_type(x.id).is_some_and(|ty| ty == "MATE"))
 	{
-		let mate_data = game.extract_latest_resource(mate.resource)?.1;
+		let mate_data = game.extract_latest_resource(mate.id)?.1;
 
 		let mut beginning = mate_data.len() - 1;
 		while mate_data[beginning] == 0 || (mate_data[beginning] > 31 && mate_data[beginning] < 127) {
@@ -866,7 +859,7 @@ pub fn get_diff_info(
 				*id,
 				orig.parent.to_owned(),
 				orig.name.to_owned(),
-				orig.factory.resource.to_owned(),
+				orig.factory.id.to_owned(),
 				old_reverse_parent_refs.contains(id)
 			)
 		})
