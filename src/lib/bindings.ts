@@ -1085,6 +1085,12 @@ export type FileBrowserRequest =
 				diagnostics: [string, FileDiagnostic[]][]
 			}
 	  }
+	| {
+			type: "setFileIDs"
+			data: {
+				files: [string, [string, string][]][]
+			}
+	  }
 
 export type FileDiagnostic = {
 	severity: FileDiagnosticSeverity

@@ -29,7 +29,9 @@ use tauri::{AppHandle, Manager};
 use tryvial::try_fn;
 
 use crate::{
-	Notification, NotificationKind, finish_task,
+	Notification, NotificationKind,
+	entity::is_valid_entity_factory,
+	finish_task,
 	game::{GameFiles, NotificationDiagnostics},
 	model::{
 		AppSettings, FileBrowserRequest, FileDiagnostic, FileDiagnosticSeverity, ProjectSettingsRequest, Request,
@@ -545,6 +547,29 @@ impl Project {
 		}
 
 		log::debug!("SMF deployment complete with {} resources", resource_states.len());
+
+		send_request(
+			app,
+			Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetFileIDs {
+				files: resource_states
+					.iter()
+					.flat_map(|(id, states)| {
+						states.iter().filter_map(move |(attr, state)| {
+							attr.as_ref().map(|attr| {
+								(
+									attr.source.to_logical_path(&self.path),
+									(state.metadata.resource_type, *id)
+								)
+							})
+						})
+					})
+					.sorted_by_key(|(_, (ty, _))| if is_valid_entity_factory(*ty) { 0 } else { 1 })
+					.into_group_map()
+					.into_iter()
+					.collect()
+			}))
+		)
+		.map_err(|e| eyre::eyre!("{e:?}"))?;
 
 		self.deploy.result.write().replace(Arc::new(SMFResult {
 			resource_states,

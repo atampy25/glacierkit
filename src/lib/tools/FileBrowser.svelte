@@ -11,6 +11,7 @@
 	import { v4 } from "uuid"
 	import { trackEvent } from "$lib/utils"
 	import { help } from "$lib/helpray"
+	import * as clipboard from "@tauri-apps/plugin-clipboard-manager"
 
 	const sep = getSep()
 
@@ -309,6 +310,23 @@
 									}
 								]
 							})
+						),
+						...Object.fromEntries(
+							(fileIDs[Object.fromEntries(Object.entries(pathToID).map(([a, b]) => [b, a]))[rightClickedNode.id]] || []).map(([ty, id]) => {
+								return [
+									`copy-${ty}`,
+									{
+										separator_before: false,
+										separator_after: false,
+										_disabled: false,
+										label: `Copy ${ty} ID`,
+										icon: "far fa-copy",
+										action: async function () {
+											await clipboard.writeText(id)
+										}
+									}
+								]
+							})
 						)
 					}
 				}
@@ -320,6 +338,11 @@
 		})
 
 		tree = jQuery("#" + elemID).jstree()
+
+		jQuery("#" + elemID).on("context_parse.vakata", (_, { element }) => {
+			// For some reason this tree and only this tree is broken and has a 22px gap before the context menu
+			element.style.marginTop = "-22px"
+		})
 
 		jQuery("#" + elemID).on("changed.jstree", async (_, { selected }: { selected: string[] }) => {
 			if (selected.length) {
@@ -511,6 +534,10 @@
 				applyAllDiagnostics()
 				break
 
+			case "setFileIDs":
+				fileIDs = Object.fromEntries(request.data.files)
+				break
+
 			default:
 				request satisfies never
 				break
@@ -520,6 +547,7 @@
 	const pathToID: Record<string, string> = {}
 	const fileActions: Record<string, [string, string, FileAction][]> = {}
 	let fileDiagnostics: Record<string, FileDiagnostic[]> = {}
+	let fileIDs: Record<string, [string, string][]> = {}
 
 	function getDiagnosticClass(diags: FileDiagnostic[]) {
 		if (diags.some((d) => d.severity === "error")) return "item-error"

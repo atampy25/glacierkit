@@ -1100,6 +1100,11 @@ nesting::nest! {
 				SetFileDiagnostics {
 					#[debug(skip)]
 					diagnostics: Vec<(PathBuf, Vec<FileDiagnostic>)>
+				},
+
+				SetFileIDs {
+					#[debug(skip)]
+					files: Vec<(PathBuf, Vec<(ResourceType, RuntimeID)>)>
 				}
 			}
 
