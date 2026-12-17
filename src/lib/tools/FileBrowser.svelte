@@ -555,6 +555,15 @@
 		return ""
 	}
 
+	function getNodeDiagnostics(path: string, isFolder: boolean) {
+		if (!isFolder) return fileDiagnostics[path] || []
+
+		const folderPrefix = path.endsWith(sep) ? path : `${path}${sep}`
+		return Object.entries(fileDiagnostics)
+			.filter(([diagnosticPath]) => diagnosticPath.startsWith(folderPrefix))
+			.flatMap(([, diags]) => diags)
+	}
+
 	function getDiagnosticTitle(diags: FileDiagnostic[]) {
 		return diags.map((d) => d.message).join("\n\n")
 	}
@@ -574,7 +583,7 @@
 			.split(/\s+/)
 			.filter((c) => c && c !== "item-warning" && c !== "item-error")
 
-		const diagCls = getDiagnosticClass(diags)
+		const diagCls = getDiagnosticClass(getNodeDiagnostics(path, node.original.folder))
 		if (diagCls) cls.push(diagCls)
 
 		node.li_attr.class = cls.join(" ")
@@ -617,7 +626,7 @@
 				const id = v4()
 
 				const diags = fileDiagnostics[path] || []
-				const diagCls = getDiagnosticClass(diags)
+				const diagCls = getDiagnosticClass(getNodeDiagnostics(path, isFolder))
 				tree.settings!.core.data.push({
 					id,
 					parent: pathToID[path.split(sep).slice(0, -1).join(sep)],
