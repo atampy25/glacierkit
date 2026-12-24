@@ -11,11 +11,14 @@ use quickentity_rs::{
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tonytools::sweet::{self, hashlist::SweetHashList};
+use tonytools::sweet::{
+	hashlist::{HashKind, SweetHashList},
+	locr::LocalizedTextResource
+};
 use tryvial::try_fn;
 use velcro::vec;
 
-use crate::{HashMap, HashSet, game::GameFiles, model::EditorValidity};
+use crate::{HashMap, HashSet, game::GameFiles, languages::convert_resource, model::EditorValidity};
 
 #[derive(Type, Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -474,29 +477,26 @@ pub fn get_line_decoration(
 	let (locr_meta, locr_data) =
 		game.extract_latest_resource(res_meta.references.first().context("No LOCR dependency on LINE")?.id)?;
 
-	let locr: sweet::locr::LocalizedTextResource = game
-		.sweet_context(sweet_hash_list)
-		.convert(&locr_data, &locr_meta)
-		.context("Couldn't convert LOCR")?;
+	let locr: LocalizedTextResource = convert_resource(game, sweet_hash_list, &locr_data, &locr_meta)?;
 
 	let res_data: [u8; 5] = res_data.try_into().ok().context("Couldn't read LINE data as u32")?;
 
 	let line_id = u32::from_le_bytes(res_data[0..4].try_into().unwrap());
 
-	let line_str = sweet_hash_list
+	let key = sweet_hash_list
 		.for_game(game.version())
-		.name_or_hex(sweet::hashlist::HashKind::Line, line_id);
+		.name_or_hex(HashKind::Line, line_id);
 
 	locr.languages
 		.get(&"en".parse::<LanguageCode>()?)
 		.context("No en key in LOCR")?
-		.get(&line_str)
+		.get(&key)
 		.or_else(|| {
 			locr.languages
 				.get(&"xx".parse::<LanguageCode>().unwrap())
-				.and_then(|x| x.get(&line_str))
+				.and_then(|x| x.get(&key))
 		})
-		.map(|x| x.to_owned())
+		.cloned()
 }
 
 #[try_fn]

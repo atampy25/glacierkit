@@ -197,7 +197,7 @@ git = "https://github.com/atampy25/hitman-behavior"
 
 [dependencies.glacier-commons]
 git = "https://github.com/atampy25/glacier-commons"
-features = ["serde", "specta", "rpkg-rs", "glacier-texture", "tonytools", "hash-list", "hash-list-download", "game-detection", "macros"]
+features = ["serde", "specta", "rpkg-rs", "glacier-texture", "hash-list", "hash-list-download", "game-detection", "macros"]
 
 [dependencies.glacier-formats]
 git = "https://github.com/atampy25/glacier-formats"

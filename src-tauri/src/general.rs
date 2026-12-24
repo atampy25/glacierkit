@@ -20,13 +20,14 @@ use serde_json::{Value, from_slice, from_str, from_value, to_value};
 use tauri::{AppHandle, Manager, async_runtime};
 use tauri_plugin_aptabase::EventTracker;
 use tokio::net::TcpStream;
-use tonytools::sweet::hashlist::SweetHashList;
+use tonytools::sweet::hashlist::{HashKind, SweetHashList};
 use tryvial::try_fn;
 use uuid::Uuid;
 use velcro::vec;
 
 use crate::{
-	HashMap, Notification, NotificationKind, TONYTOOLS_HASH_LIST_ENDPOINT, TONYTOOLS_HASH_LIST_VERSION_ENDPOINT,
+	HashMap, Notification, NotificationKind, SWEET_HASH_LIST_ENDPOINT, SWEET_HASH_LIST_VERSION_ENDPOINT,
+	bin1::deserialize_generic,
 	biome::format_json,
 	event_handling::resource_overview::{get_extract_kinds, initialise_resource_overview},
 	finish_task,
@@ -1310,14 +1311,9 @@ pub async fn initialise_app(app: &AppHandle) -> Result<()> {
 			let app_data_dir = app.path().app_data_dir().context("Couldn't get data dir")?;
 
 			let app_state = app.state::<AppState>();
-			let current_version = app_state
-				.sweet_hash_list
-				.load()
-				.as_ref()
-				.and_then(|x| x.version)
-				.unwrap_or(0);
+			let current_version = app_state.sweet_hash_list.load().version;
 
-			if let Ok(data) = reqwest::get(TONYTOOLS_HASH_LIST_VERSION_ENDPOINT).await
+			if let Ok(data) = reqwest::get(SWEET_HASH_LIST_VERSION_ENDPOINT).await
 				&& let Ok(data) = data.text().await
 				&& let Ok(data) = from_str::<Value>(&data)
 			{
@@ -1327,15 +1323,18 @@ pub async fn initialise_app(app: &AppHandle) -> Result<()> {
 					.as_u64()
 					.context("Online hash list version wasn't a number")? as u32;
 
-				if current_version < new_version
-					&& let Ok(data) = reqwest::get(TONYTOOLS_HASH_LIST_ENDPOINT).await
+				if current_version.unwrap_or_default() < new_version
+					&& let Ok(data) = reqwest::get(SWEET_HASH_LIST_ENDPOINT).await
 					&& let Ok(data) = data.bytes().await
 				{
-					let sweet_hash_list = SweetHashList::load(&data).map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
+					let sweet_hash_list =
+						SweetHashList::load(&data).map_err(|x| anyhow!("Sweet hash list error: {x:?}"))?;
 
 					fs::write(app_data_dir.join("sweet_hash_list.g2sw"), data)?;
 
-					app_state.sweet_hash_list.store(Some(sweet_hash_list.into()));
+					app_state
+						.sweet_hash_list
+						.rcu(|old| sweet_hash_list.clone().with_custom_from(old));
 				}
 			}
 
@@ -1409,6 +1408,38 @@ pub async fn initialise_app(app: &AppHandle) -> Result<()> {
 	});
 }
 
+fn add_dswb_switch_names(app_state: &AppState, game: &impl GameFiles) {
+	let names: Vec<String> = game
+		.all_resources()
+		.filter(|&id| game.resource_type(id).is_some_and(|ty| ty == "DSWB"))
+		.filter_map(|id| {
+			let (_, data) = game.extract_latest_resource(id).ok()?;
+			deserialize_generic(game.version(), resource_type!("WSWB"), &data).ok()
+		})
+		.flat_map(|dswb| {
+			let group = dswb["m_sName"].as_str().map(String::from);
+			let switches = dswb["m_aSwitches"]
+				.as_array()
+				.into_iter()
+				.flatten()
+				.filter_map(|switch| switch["m_sName"].as_str().map(String::from))
+				.collect::<Vec<_>>();
+			group.into_iter().chain(switches)
+		})
+		.collect();
+
+	let version = game.version();
+	app_state.sweet_hash_list.rcu(|old| {
+		let mut list = SweetHashList::clone(old);
+		// Always replace so we clear when a new game is selected.
+		list.clear_custom();
+		for name in &names {
+			list.add_name(version, HashKind::Switch, name);
+		}
+		list
+	});
+}
+
 #[try_fn]
 #[context("Couldn't load game files")]
 pub async fn load_game_files(app: &AppHandle) -> Result<()> {
@@ -1416,10 +1447,15 @@ pub async fn load_game_files(app: &AppHandle) -> Result<()> {
 	let app_settings = app.state::<AppSettings>();
 
 	if let Some(path) = app_settings.settings().game_path.as_ref() {
-		app_state
-			.game
-			.store(Some(DynGameFiles::new_arc(VanillaGame::load(app, path)?).into()));
+		let game = VanillaGame::load(app, path)?;
+		add_dswb_switch_names(&app_state, &game);
+		app_state.game.store(Some(DynGameFiles::new_arc(game).into()));
 	} else {
+		app_state.sweet_hash_list.rcu(|old| {
+			let mut list = SweetHashList::clone(old);
+			list.clear_custom();
+			list
+		});
 		app_state.game.store(None);
 	}
 

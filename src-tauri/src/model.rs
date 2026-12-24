@@ -161,7 +161,7 @@ impl AppSettings {
 pub struct AppState {
 	pub game_installs: Vec<GameInstall>,
 	pub project: ArcSwapOption<Project>,
-	pub sweet_hash_list: ArcSwapOption<SweetHashList>,
+	pub sweet_hash_list: ArcSwap<SweetHashList>,
 	pub fs_watcher: ArcSwapOption<notify_debouncer_full::Debouncer<RecommendedWatcher, FileIdMap>>,
 	pub editor_states: Arc<ShardMap<Uuid, EditorState>>,
 
@@ -410,9 +410,11 @@ pub enum ResourceOverviewData {
 	},
 	Repository,
 	Unlockables,
-	HMLanguages {
+	Sweet {
 		#[debug(skip)]
-		json: String
+		json: String,
+		/// SweetDialogEvent only. Each switch group's id as found in `json` along with its switch names.
+		switch_groups: Vec<(String, Vec<String>)>
 	},
 	LocalisedLine {
 		key: String,
@@ -532,7 +534,7 @@ nesting::nest! {
 
 		MultiWav,
 
-		HMLanguages,
+		Sweet,
 
 		MaterialInstance,
 
@@ -576,7 +578,7 @@ impl Display for ExtractKind {
 			ExtractKind::MultiOgg => write!(f, "all as OGGs"),
 			ExtractKind::Wav => write!(f, "as WAV"),
 			ExtractKind::MultiWav => write!(f, "all as WAVs"),
-			ExtractKind::HMLanguages => write!(f, "as JSON"),
+			ExtractKind::Sweet => write!(f, "as JSON"),
 			ExtractKind::MaterialInstance => write!(f, "as JSON"),
 			ExtractKind::MaterialEntity => write!(f, "as JSON"),
 			ExtractKind::SoundDefs => write!(f, "as JSON"),
@@ -1381,7 +1383,7 @@ nesting::nest! {
 
 						/// Hash, type, path/hint, flags
 						#[debug(skip)]
-						#[specta(type = Vec<(String, String, Option<String>, ReferenceFlags)>)]
+						#[specta(type = Vec<(String, Option<String>, Option<String>, ReferenceFlags)>)]
 						dependencies: Vec<(Hash, Option<ResourceType>, Option<EcoString>, ReferenceFlags)>,
 
 						/// Hash, type, path/hint

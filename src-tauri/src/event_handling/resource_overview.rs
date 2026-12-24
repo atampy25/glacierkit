@@ -1,13 +1,16 @@
 use std::{
 	fs::{self, File},
-	io::{BufWriter, Cursor},
-	ops::Deref
+	io::{BufWriter, Cursor}
 };
 
 use anyhow::{Context, Result, bail};
 use ecow::{EcoString, eco_format};
 use fn_error_context::context;
-use glacier_commons::{game::GlacierGame, metadata::RuntimeID};
+use glacier_commons::{
+	game::GlacierGame,
+	metadata::{ResourceType, RuntimeID},
+	resource_type
+};
 use glacier_formats::{
 	material::{MaterialEntity, MaterialInstance},
 	sdef::SoundDefinitions,
@@ -30,7 +33,15 @@ use serde::Serialize;
 use serde_json::to_string;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
-use tonytools::sweet::{self, hashlist::SweetHashList};
+use tonytools::{
+	match_sweet_resource_type,
+	sweet::{
+		SweetResource,
+		dlge::{SweetDialogEvent, containers::DialogContainer},
+		hashlist::{HashKind, SweetHashList},
+		locr::LocalizedTextResource
+	}
+};
 use tryvial::try_fn;
 use uuid::Uuid;
 use ww2ogg::{CodebookLibrary, WwiseRiffVorbis};
@@ -43,6 +54,7 @@ use crate::{
 	game::GameFiles,
 	general::{get_name, open_in_editor},
 	geometry::{parse_prim_to_glb, parse_prim_to_obj, parse_scene_to_glb},
+	languages::convert_resource,
 	model::{
 		AppState, EditorData, EditorRequest, EditorRequestData, EditorState, EditorType, ExtractKind, Hash,
 		ImageExtractFormat, Request, ResourceOverviewData, ResourceOverviewEvent, ResourceOverviewRequest, TabRequest,
@@ -50,6 +62,40 @@ use crate::{
 	},
 	send_notification, send_request, start_task
 };
+
+#[try_fn]
+fn sweet_json<T: SweetResource>(
+	game: &impl GameFiles,
+	hash_list: &SweetHashList,
+	resource: RuntimeID
+) -> Result<String> {
+	let (res_meta, res_data) = game.extract_latest_resource(resource)?;
+	let converted: T = convert_resource(game, hash_list, &res_data, &res_meta)?;
+	to_string_clear(&converted)?
+}
+
+fn dlge_switch_groups(game: &impl GameFiles, dlge: &SweetDialogEvent) -> Vec<(String, Vec<String>)> {
+	dlge.containers()
+		.filter_map(|c| match c {
+			DialogContainer::WavFile(wav) => wav.switch_group.as_ref().map(|group| group.id),
+			_ => None
+		})
+		.unique()
+		.filter_map(|id| Some((id.to_string(), switch_names(game, id).ok()?)))
+		.collect()
+}
+
+#[try_fn]
+fn switch_names(game: &impl GameFiles, id: RuntimeID) -> Result<Vec<String>> {
+	let (_, data) = game.extract_latest_resource(id)?;
+	let wswb = deserialize_generic(game.version(), resource_type!("WSWB"), &data)?;
+	wswb["m_aSwitches"]
+		.as_array()
+		.context("WSWB has no m_aSwitches")?
+		.iter()
+		.map(|switch| switch["m_sName"].as_str().unwrap_or("???").to_owned())
+		.collect()
+}
 
 #[try_fn]
 #[context("Couldn't open resource overview for {resource}")]
@@ -460,142 +506,54 @@ pub async fn initialise_resource_overview(
 						xml: String::from_utf8(game.extract_latest_resource(hash)?.1)?
 					},
 
-					"CLNG" => ResourceOverviewData::HMLanguages {
-						json: {
-							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
+					"DLGE" => {
+						let hash_list = app_state.sweet_hash_list.load();
+						let (res_meta, res_data) = game.extract_latest_resource(hash)?;
+						let dlge: SweetDialogEvent = convert_resource(game, &hash_list, &res_data, &res_meta)?;
 
-							let converted: sweet::clng::CascadingLanguageDependencies = game
-								.sweet_context(
-									app_state
-										.sweet_hash_list
-										.load()
-										.as_ref()
-										.context("No TonyTools hash list available")?
-										.deref()
-								)
-								.convert(&res_data, &res_meta)
-								.context("Couldn't convert CLNG")?;
-
-							to_string_clear(converted)?
+						ResourceOverviewData::Sweet {
+							switch_groups: dlge_switch_groups(game, &dlge),
+							json: to_string_clear(&dlge)?
 						}
-					},
+					}
 
-					"DITL" => ResourceOverviewData::HMLanguages {
-						json: {
-							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
+					rt @ ("CLNG" | "DITL" | "LOCR" | "RTLV") => {
+						let hash_list = app_state.sweet_hash_list.load();
 
-							let converted: sweet::ditl::DialogSoundTemplateList = game
-								.sweet_context(
-									app_state
-										.sweet_hash_list
-										.load()
-										.as_ref()
-										.context("No TonyTools hash list available")?
-										.deref()
-								)
-								.convert(&res_data, &res_meta)
-								.context("Couldn't convert DITL")?;
-
-							to_string_clear(converted)?
+						ResourceOverviewData::Sweet {
+							json: match_sweet_resource_type!(
+								ResourceType::try_from(rt)?,
+								|R| sweet_json::<R>(game, &hash_list, hash)?,
+								_ => unreachable!()
+							),
+							switch_groups: vec![]
 						}
-					},
-
-					"DLGE" => ResourceOverviewData::HMLanguages {
-						json: {
-							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
-
-							let converted: sweet::dlge::SweetDialogEvent = game
-								.sweet_context(
-									app_state
-										.sweet_hash_list
-										.load()
-										.as_ref()
-										.context("No TonyTools hash list available")?
-										.deref()
-								)
-								.convert(&res_data, &res_meta)
-								.context("Couldn't convert DLGE")?;
-
-							to_string_clear(converted)?
-						}
-					},
-
-					"LOCR" => ResourceOverviewData::HMLanguages {
-						json: {
-							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
-
-							let converted: sweet::locr::LocalizedTextResource = game
-								.sweet_context(
-									app_state
-										.sweet_hash_list
-										.load()
-										.as_ref()
-										.context("No TonyTools hash list available")?
-										.deref()
-								)
-								.convert(&res_data, &res_meta)
-								.context("Couldn't convert LOCR")?;
-
-							to_string_clear(converted)?
-						}
-					},
-
-					"RTLV" => ResourceOverviewData::HMLanguages {
-						json: {
-							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
-
-							let converted: sweet::rtlv::RuntimeLocalizedVideo = game
-								.sweet_context(
-									app_state
-										.sweet_hash_list
-										.load()
-										.as_ref()
-										.context("No TonyTools hash list available")?
-										.deref()
-								)
-								.convert(&res_data, &res_meta)
-								.context("Couldn't convert RTLV")?;
-
-							to_string_clear(converted)?
-						}
-					},
+					}
 
 					"LINE" => {
+						let hash_list = app_state.sweet_hash_list.load();
+
 						let (res_meta, res_data) = game.extract_latest_resource(hash)?;
 
 						let (locr_meta, locr_data) = game.extract_latest_resource(
 							res_meta.references.first().context("No LOCR dependency on LINE")?.id
 						)?;
 
-						let sweet_hash_list = app_state.sweet_hash_list.load();
-						let sweet_hash_list = sweet_hash_list
-							.as_ref()
-							.context("No TonyTools hash list available")?
-							.deref();
-
-						let locr: sweet::locr::LocalizedTextResource = game
-							.sweet_context(sweet_hash_list)
-							.convert(&locr_data, &locr_meta)
-							.context("Couldn't convert LOCR")?;
+						let locr: LocalizedTextResource = convert_resource(game, &hash_list, &locr_data, &locr_meta)?;
 
 						let res_data: [u8; 5] = res_data.try_into().ok().context("Couldn't read LINE data as u32")?;
 
 						let line_id = u32::from_le_bytes(res_data[0..4].try_into().unwrap());
 
-						let line_str = sweet_hash_list
-							.for_game(game.version())
-							.name_or_hex(sweet::hashlist::HashKind::Line, line_id);
+						let key = hash_list.for_game(game.version()).name_or_hex(HashKind::Line, line_id);
 
 						ResourceOverviewData::LocalisedLine {
-							key: line_str.to_owned(),
-							languages: {
-								locr.languages
-									.into_iter()
-									.filter_map(|(lang, keys)| {
-										Some((lang.to_string(), keys.get(&line_str)?.to_owned()))
-									})
-									.collect::<Vec<_>>()
-							}
+							languages: locr
+								.languages
+								.into_iter()
+								.filter_map(|(lang, mut keys)| Some((lang.to_string(), keys.swap_remove(&key)?)))
+								.collect(),
+							key
 						}
 					}
 
@@ -812,7 +770,7 @@ pub fn get_extract_kinds(game: &impl GameFiles, id: RuntimeID) -> Result<Vec<Ext
 		}
 
 		"CLNG" | "DITL" | "DLGE" | "LOCR" | "RTLV" => {
-			kinds.push(ExtractKind::HMLanguages);
+			kinds.push(ExtractKind::Sweet);
 		}
 
 		"PRIM" => {
@@ -1260,73 +1218,20 @@ pub fn extract_file(
 				.collect::<Result<_>>()?
 		}
 
-		ExtractKind::HMLanguages => {
+		ExtractKind::Sweet => {
 			let (res_meta, res_data) = game.extract_latest_resource(id)?;
-			let resource_type = res_meta.resource_type;
+			let rt = res_meta.resource_type;
 
-			match resource_type.as_ref() {
-				"CLNG" => {
-					let converted: sweet::clng::CascadingLanguageDependencies = game
-						.sweet_context(sweet_hash_list)
-						.convert(&res_data, &res_meta)
-						.context("Couldn't convert CLNG")?;
+			let json = match_sweet_resource_type!(
+				rt,
+				|R| to_string(&convert_resource::<R>(game, sweet_hash_list, &res_data, &res_meta)?)?,
+				_ => bail!("Not a Sweet resource type")
+			);
 
-					vec![ExtractedFile {
-						suffix: ".clng.json".into(),
-						data: format_json(to_string(&converted)?)?.into()
-					}]
-				}
-
-				"DITL" => {
-					let converted: sweet::ditl::DialogSoundTemplateList = game
-						.sweet_context(sweet_hash_list)
-						.convert(&res_data, &res_meta)
-						.context("Couldn't convert DITL")?;
-
-					vec![ExtractedFile {
-						suffix: ".ditl.json".into(),
-						data: format_json(to_string(&converted)?)?.into()
-					}]
-				}
-
-				"DLGE" => {
-					let converted: sweet::dlge::SweetDialogEvent = game
-						.sweet_context(sweet_hash_list)
-						.convert(&res_data, &res_meta)
-						.context("Couldn't convert DLGE")?;
-
-					vec![ExtractedFile {
-						suffix: ".dlge.json".into(),
-						data: format_json(to_string(&converted)?)?.into()
-					}]
-				}
-
-				"LOCR" => {
-					let converted: sweet::locr::LocalizedTextResource = game
-						.sweet_context(sweet_hash_list)
-						.convert(&res_data, &res_meta)
-						.context("Couldn't convert LOCR")?;
-
-					vec![ExtractedFile {
-						suffix: ".locr.json".into(),
-						data: format_json(to_string(&converted)?)?.into()
-					}]
-				}
-
-				"RTLV" => {
-					let converted: sweet::rtlv::RuntimeLocalizedVideo = game
-						.sweet_context(sweet_hash_list)
-						.convert(&res_data, &res_meta)
-						.context("Couldn't convert RTLV")?;
-
-					vec![ExtractedFile {
-						suffix: ".rtlv.json".into(),
-						data: format_json(to_string(&converted)?)?.into()
-					}]
-				}
-
-				_ => bail!("Not a valid HMLanguages resource type")
-			}
+			vec![ExtractedFile {
+				suffix: eco_format!(".{}.json", rt.as_ref().to_lowercase()),
+				data: format_json(json)?.into()
+			}]
 		}
 
 		ExtractKind::Obj => {
@@ -1810,11 +1715,11 @@ pub async fn handle_resource_overview_event(app: &AppHandle, id: Uuid, event: Re
 		}
 
 		ResourceOverviewEvent::Extract { kind } => {
-			if let Some(game) = app_state.game.load().as_ref()
-				&& let Some(sweet_hash_list) = app_state.sweet_hash_list.load().as_ref()
-			{
+			if let Some(game) = app_state.game.load().as_ref() {
+				let sweet_hash_list = app_state.sweet_hash_list.load();
+
 				let task = start_task(app, format!("Extracting {hash}"))?;
-				match extract_file(game, sweet_hash_list, hash, kind) {
+				match extract_file(game, &sweet_hash_list, hash, kind) {
 					Ok(extracted) => {
 						finish_task(app, task)?;
 

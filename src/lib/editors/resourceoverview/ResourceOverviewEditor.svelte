@@ -24,7 +24,7 @@
 	let partition = $state("")
 	let size = $state(0)
 	let pathOrHint: string | null = $state(null)
-	let dependencies: [string, string, string | null, ReferenceFlags, boolean][] = $state([])
+	let dependencies: [string, string | null, string | null, ReferenceFlags][] = $state([])
 	let reverseDependencies: [string, string, string | null][] = $state([])
 	let changelog: ResourceChangelogEntry[] = $state([])
 	let data: ResourceOverviewData | null = $state(null)
@@ -43,7 +43,7 @@
 		"genericRL",
 		"json",
 		"xml",
-		"hMLanguages",
+		"sweet",
 		"localisedLine",
 		"materialInstance",
 		"materialEntity",
@@ -89,6 +89,21 @@
 			// 	request satisfies never
 			// 	break
 		}
+	}
+
+	async function follow(hash: string, newTab: boolean) {
+		trackEvent(`Follow reference ${newTab ? "in new tab " : "from resource overview"}`)
+
+		await event({
+			type: "editor",
+			data: {
+				editor: id,
+				data: {
+					type: "resourceOverview",
+					data: newTab ? { type: "followDependencyInNewTab", data: { hash } } : { type: "followDependency", data: { newHash: hash } }
+				}
+			}
+		})
 	}
 
 	let refSearch = $state("")
@@ -271,9 +286,13 @@
 										{:else}
 											<div class="-mt-1 text-lg">No linked audio</div>
 										{/if}
-									{:else if data.type === "genericRL" || data.type === "json" || data.type === "hMLanguages" || data.type === "materialInstance" || data.type === "materialEntity" || data.type === "soundDefinitions"}
+									{:else if data.type === "sweet"}
 										<div class="h-[30vh]">
-											<Monaco id={v4()} filetype="json" content={data.data.json} />
+											<Monaco id={v4()} filetype="json" content={data.data.json} switchGroups={data.data.switchGroups} {dependencies} follow={(hash) => follow(hash, true)} />
+										</div>
+									{:else if data.type === "genericRL" || data.type === "json" || data.type === "materialInstance" || data.type === "materialEntity" || data.type === "soundDefinitions"}
+										<div class="h-[30vh]">
+											<Monaco id={v4()} filetype="json" content={data.data.json} {dependencies} follow={(hash) => follow(hash, true)} />
 										</div>
 									{:else if data.type === "xml"}
 										<div class="h-[30vh]">

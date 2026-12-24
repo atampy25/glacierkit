@@ -14,6 +14,7 @@ pub mod game;
 pub mod general;
 pub mod geometry;
 pub mod intellisense;
+pub mod languages;
 pub mod model;
 pub mod ores_repo;
 pub mod project;
@@ -31,6 +32,7 @@ use std::{
 };
 
 use anyhow::{Context, Error, Result, anyhow, bail};
+use arc_swap::ArcSwap;
 use fn_error_context::context;
 use futures_util::StreamExt;
 use glacier_commons::{game_detection::detect_installs, hash_list::HASH_LIST};
@@ -83,10 +85,10 @@ pub type PapayaSet<K, S = rapidhash::fast::RandomState> = papaya::HashSet<K, S>;
 pub type ShardMap<K, V, S = rapidhash::fast::RandomState> = whirlwind::ShardMap<K, V, S>;
 pub type ShardSet<K, S = rapidhash::fast::RandomState> = whirlwind::ShardSet<K, S>;
 
-pub const TONYTOOLS_HASH_LIST_VERSION_ENDPOINT: &str =
+pub const SWEET_HASH_LIST_VERSION_ENDPOINT: &str =
 	"https://github.com/glacier-modding/Game-l10n-Hashes/releases/latest/download/version.json";
 
-pub const TONYTOOLS_HASH_LIST_ENDPOINT: &str =
+pub const SWEET_HASH_LIST_ENDPOINT: &str =
 	"https://github.com/glacier-modding/Game-l10n-Hashes/releases/latest/download/hash_list.g2sw";
 
 thread_local!(static IS_MAIN_THREAD: Cell<bool> = const { Cell::new(false) });
@@ -364,9 +366,11 @@ async fn main() {
 
 			app.manage(AppSettings::load(&app_data_path).expect("Couldn't load app settings"));
 
-			if app_data_path.join("tonytools_hash_list.hmla").exists() {
-				fs::remove_file(app_data_path.join("tonytools_hash_list.hmla"))
-					.expect("Couldn't remove old tonytools hash list");
+			let old_hmla_hash_list = app_data_path.join("tonytools_hash_list.hmla");
+			if old_hmla_hash_list.exists()
+				&& let Err(e) = fs::remove_file(old_hmla_hash_list)
+			{
+				log::warn!("Couldn't remove old TonyTools hash list: {e}")
 			}
 
 			info!("Loading state");
@@ -374,10 +378,12 @@ async fn main() {
 			app.manage(AppState {
 				game_installs,
 				project: None.into(),
-				sweet_hash_list: fs::read(app_data_path.join("sweet_hash_list.g2sw"))
-					.ok()
-					.and_then(|x| SweetHashList::load(&x).ok().map(|x| x.into()))
-					.into(),
+				sweet_hash_list: ArcSwap::from_pointee(
+					fs::read(app_data_path.join("sweet_hash_list.g2sw"))
+						.ok()
+						.and_then(|x| SweetHashList::load(&x).ok())
+						.unwrap_or_default()
+				),
 				fs_watcher: None.into(),
 				editor_states: Arc::new(ShardMap::with_hasher(Default::default())),
 				editor_removal: Arc::new(ShardMap::with_hasher(Default::default())),
@@ -625,15 +631,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 						files: files
 							.iter()
 							.filter(|(_, is_folder)| !is_folder)
-							.map(|(path, _)| {
-								Ok((
-									path.to_owned(),
-									FileAction::all_available(path)?
-										.into_iter()
-										.map(|x| (x.to_string(), x.icon(), x))
-										.collect()
-								))
-							})
+							.map(|(path, _)| Ok((path.to_owned(), FileAction::menu_entries(path)?)))
 							.collect::<Result<Vec<_>>>()?
 					}))
 				)?;
@@ -682,13 +680,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 															.iter()
 															.filter(|(_, is_folder)| !is_folder)
 															.map(|(path, _)| {
-																Ok((
-																	path.to_owned(),
-																	FileAction::all_available(path)?
-																		.into_iter()
-																		.map(|x| (x.to_string(), x.icon(), x))
-																		.collect()
-																))
+																Ok((path.to_owned(), FileAction::menu_entries(path)?))
 															})
 															.collect::<Result<Vec<_>>>()?
 													}
@@ -728,10 +720,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 																FileBrowserRequest::SetFileActions {
 																	files: vec![(
 																		path.to_owned(),
-																		FileAction::all_available(path)?
-																			.into_iter()
-																			.map(|x| (x.to_string(), x.icon(), x))
-																			.collect()
+																		FileAction::menu_entries(path)?
 																	)]
 																}
 															))
@@ -776,10 +765,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 																	FileBrowserRequest::SetFileActions {
 																		files: vec![(
 																			path.to_owned(),
-																			FileAction::all_available(path)?
-																				.into_iter()
-																				.map(|x| (x.to_string(), x.icon(), x))
-																				.collect()
+																			FileAction::menu_entries(path)?
 																		)]
 																	}
 																))
@@ -816,17 +802,11 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 															files: vec![
 																(
 																	old_path.to_owned(),
-																	FileAction::all_available(old_path)?
-																		.into_iter()
-																		.map(|x| (x.to_string(), x.icon(), x))
-																		.collect()
+																	FileAction::menu_entries(old_path)?
 																),
 																(
 																	new_path.to_owned(),
-																	FileAction::all_available(new_path)?
-																		.into_iter()
-																		.map(|x| (x.to_string(), x.icon(), x))
-																		.collect()
+																	FileAction::menu_entries(new_path)?
 																),
 															]
 														}
@@ -873,10 +853,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 														FileBrowserRequest::SetFileActions {
 															files: vec![(
 																path.to_owned(),
-																FileAction::all_available(path)?
-																	.into_iter()
-																	.map(|x| (x.to_string(), x.icon(), x))
-																	.collect()
+																FileAction::menu_entries(path)?
 															)]
 														}
 													))

@@ -1,6 +1,6 @@
-use std::{io::Write, ops::Deref};
+use std::io::Write;
 
-use anyhow::{Context, Result};
+use anyhow::{Result, anyhow};
 use dashmap::DashMap;
 use fn_error_context::context;
 use glacier_commons::{
@@ -13,7 +13,10 @@ use quickentity_rs::entity::Entity;
 use rayon::iter::{IndexedParallelIterator, IntoParallelIterator, ParallelBridge, ParallelIterator};
 use serde_json::to_writer;
 use tauri::{AppHandle, Manager};
-use tonytools::sweet;
+use tonytools::{
+	match_sweet_resource_type,
+	sweet::{hashlist::HashKind, locr::LocalizedTextResource, report}
+};
 use tryvial::try_fn;
 use uuid::Uuid;
 
@@ -80,7 +83,11 @@ pub async fn start_content_search(
 
 				let total_resources = resources.len();
 
-				let cached_locrs: DashMap<RuntimeID, sweet::locr::LocalizedTextResource> = DashMap::default();
+				let hash_list = app_state.sweet_hash_list.load_full();
+				let smf = game.smf_context();
+				let cx = smf.sweet_context(&hash_list);
+
+				let cached_locrs: DashMap<RuntimeID, LocalizedTextResource> = DashMap::default();
 
 				let search_rest = filetypes.contains(&resource_type!("REST"));
 
@@ -164,46 +171,21 @@ pub async fn start_content_search(
 									let _ = matcher.write_all(&partition.read_resource(resource_id).ok()?);
 								}
 
-								"CLNG" => {
+								// LOCR has its own arm below as it is cached for LINEs
+								"CLNG" | "DITL" | "DLGE" | "RTLV" => {
 									let (res_meta, res_data) = (
 										ResourceMetadata::from_rpkg_rs(resource_info, game.languages()).ok()?,
 										partition.read_resource(resource_id).ok()?
 									);
 
-									let converted: sweet::clng::CascadingLanguageDependencies = game
-										.sweet_context(app_state.sweet_hash_list.load().as_ref()?.deref())
-										.convert(&res_data, &res_meta)
-										.ok()?;
-
-									let _ = to_writer(&mut matcher, &converted);
-								}
-
-								"DITL" => {
-									let (res_meta, res_data) = (
-										ResourceMetadata::from_rpkg_rs(resource_info, game.languages()).ok()?,
-										partition.read_resource(resource_id).ok()?
-									);
-
-									let converted: sweet::ditl::DialogSoundTemplateList = game
-										.sweet_context(app_state.sweet_hash_list.load().as_ref()?.deref())
-										.convert(&res_data, &res_meta)
-										.ok()?;
-
-									let _ = to_writer(&mut matcher, &converted);
-								}
-
-								"DLGE" => {
-									let (res_meta, res_data) = (
-										ResourceMetadata::from_rpkg_rs(resource_info, game.languages()).ok()?,
-										partition.read_resource(resource_id).ok()?
-									);
-
-									let converted: sweet::dlge::SweetDialogEvent = game
-										.sweet_context(app_state.sweet_hash_list.load().as_ref()?.deref())
-										.convert(&res_data, &res_meta)
-										.ok()?;
-
-									let _ = to_writer(&mut matcher, &converted);
+									match_sweet_resource_type!(
+										res_meta.resource_type,
+										|R| {
+											let resource: R = cx.convert(&res_data, &res_meta).ok()?;
+											let _ = to_writer(&mut matcher, &resource);
+										},
+										_ => {}
+									)
 								}
 
 								"LOCR" => {
@@ -215,38 +197,13 @@ pub async fn start_content_search(
 												partition.read_resource(resource_id)?
 											);
 
-											let converted: sweet::locr::LocalizedTextResource = game
-												.sweet_context(
-													app_state
-														.sweet_hash_list
-														.load()
-														.as_ref()
-														.context("No TonyTools hash list available")?
-														.deref()
-												)
-												.convert(&res_data, &res_meta)
-												.context("Couldn't convert LOCR")?;
-
-											anyhow::Ok(converted)
+											cx.convert(&res_data, &res_meta)
+												.map_err(|e| anyhow!("Sweet error: {}", report(&e)))
 										})
 										.ok()?
 										.downgrade();
 
 									let _ = to_writer(&mut matcher, &*locr);
-								}
-
-								"RTLV" => {
-									let (res_meta, res_data) = (
-										ResourceMetadata::from_rpkg_rs(resource_info, game.languages()).ok()?,
-										partition.read_resource(resource_id).ok()?
-									);
-
-									let converted: sweet::rtlv::RuntimeLocalizedVideo = game
-										.sweet_context(app_state.sweet_hash_list.load().as_ref()?.deref())
-										.convert(&res_data, &res_meta)
-										.ok()?;
-
-									let _ = to_writer(&mut matcher, &converted);
 								}
 
 								"LINE" => {
@@ -260,36 +217,21 @@ pub async fn start_content_search(
 									let locr = cached_locrs
 										.entry(locr_id)
 										.or_try_insert_with(|| {
-											let (res_meta, res_data) = game.extract_latest_resource(locr_id)?;
+											let (locr_meta, locr_data) = game.extract_latest_resource(locr_id)?;
 
-											let converted: sweet::locr::LocalizedTextResource = game
-												.sweet_context(
-													app_state
-														.sweet_hash_list
-														.load()
-														.as_ref()
-														.context("No TonyTools hash list available")?
-														.deref()
-												)
-												.convert(&res_data, &res_meta)
-												.context("Couldn't convert LOCR")?;
-
-											anyhow::Ok(converted)
+											cx.convert(&locr_data, &locr_meta)
+												.map_err(|e| anyhow!("Sweet error: {}", report(&e)))
 										})
 										.ok()?
 										.downgrade();
 
 									let line_id = u32::from_le_bytes(res_data[0..4].try_into().unwrap());
-									let line_str = app_state
-										.sweet_hash_list
-										.load()
-										.as_ref()?
-										.for_game(game.version())
-										.name_or_hex(sweet::hashlist::HashKind::Line, line_id);
 
-									let _ = matcher.write_all(line_str.as_bytes());
+									let key = hash_list.for_game(game.version()).name_or_hex(HashKind::Line, line_id);
+
+									let _ = matcher.write_all(key.as_bytes());
 									let _ = matcher.write_all(b"\n");
-									for line in locr.languages.iter().filter_map(|(_, keys)| keys.get(&line_str)) {
+									for line in locr.languages.values().filter_map(|keys| keys.get(&key)) {
 										let _ = matcher.write_all(line.as_bytes());
 										let _ = matcher.write_all(b"\n");
 									}

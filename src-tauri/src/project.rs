@@ -648,9 +648,9 @@ impl Project {
 	pub fn background_deploy(self: &Arc<Self>, app: &AppHandle) {
 		if app.state::<AppSettings>().settings().smf_integration && self.path.join("manifest.json").exists() {
 			let app_state = app.state::<crate::model::AppState>();
-			if let Some(sweet_hash_list) = app_state.sweet_hash_list.load_full()
-				&& let Some(game) = app_state.game.load().as_deref()
-			{
+			if let Some(game) = app_state.game.load().as_deref() {
+				let sweet_hash_list = app_state.sweet_hash_list.load_full();
+
 				tauri::async_runtime::spawn({
 					let project = self.clone();
 					let app = app.clone();
