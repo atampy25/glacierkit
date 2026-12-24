@@ -18,6 +18,7 @@ use rpkg_rs::resource::{
 };
 use simple_mod_framework_core::game::GameContext;
 use tauri::{AppHandle, Manager};
+use tonytools::sweet::{SweetContext, hashlist::SweetHashList};
 use tryvial::try_fn;
 
 use crate::{
@@ -114,6 +115,8 @@ pub trait GameFiles: Send + Sync {
 		}
 	}
 
+	fn sweet_context<'a>(&'a self, hash_list: &'a SweetHashList) -> SweetContext<'a>;
+
 	/// Extract the latest copy of a resource.
 	fn extract_latest_resource(&self, resource: RuntimeID) -> Result<(ResourceMetadata, Vec<u8>)>;
 
@@ -156,6 +159,8 @@ impl GameFiles for Arc<DynGameFiles<'static>> {
 			fn repository(&self) -> &Option<Vec<RepositoryItem>>;
 
 			fn intellisense(&self) -> &Intellisense;
+
+			fn sweet_context<'a>(&'a self, hash_list: &'a SweetHashList) -> SweetContext<'a>;
 
 			/// Extract the latest copy of a resource.
 			fn extract_latest_resource(
@@ -429,6 +434,10 @@ impl GameFiles for VanillaGame {
 		}
 	}
 
+	fn sweet_context<'a>(&'a self, hash_list: &'a SweetHashList) -> SweetContext<'a> {
+		self.game_files.sweet_context(hash_list)
+	}
+
 	/// Extract the latest copy of a resource.
 	fn extract_latest_resource(&self, resource: RuntimeID) -> Result<(ResourceMetadata, Vec<u8>)> {
 		let rrid = self.to_rrid(resource);
@@ -676,6 +685,8 @@ impl GameFiles for EntitiesOverlay {
 
 			fn intellisense(&self) -> &Intellisense;
 
+			fn sweet_context<'a>(&'a self, hash_list: &'a SweetHashList) -> SweetContext<'a>;
+
 			/// Extract the latest copy of a resource.
 			fn extract_latest_resource(
 				&self,
@@ -733,6 +744,8 @@ impl GameFiles for ProjectOverlay {
 			fn intellisense(&self) -> &Intellisense;
 
 			fn extract_resource_changelog(&self, resource: RuntimeID) -> Vec<ResourceChangelogEntry>;
+
+			fn sweet_context<'a>(&'a self, hash_list: &'a SweetHashList) -> SweetContext<'a>;
 		}
 	}
 

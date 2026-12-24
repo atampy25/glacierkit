@@ -366,6 +366,13 @@ async fn main() {
 
 			app.manage(AppSettings::load(&app_data_path).expect("Couldn't load app settings"));
 
+			let old_hmla_hash_list = app_data_path.join("tonytools_hash_list.hmla");
+			if old_hmla_hash_list.exists()
+				&& let Err(e) = fs::remove_file(old_hmla_hash_list)
+			{
+				log::warn!("Couldn't remove old TonyTools hash list: {e}")
+			}
+
 			info!("Loading state");
 
 			app.manage(AppState {
@@ -634,8 +641,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 
 				app_state.fs_watcher.store(Some({
 					let mut watcher = notify_debouncer_full::new_debouncer_opt(
-						Duration::from_secs(2),
-						None,
+						notify_debouncer_full::Config::default().with_timeout(Duration::from_secs(2)),
 						move |evts: notify_debouncer_full::DebounceEventResult| {
 							let res: Result<()> = try {
 								if let Ok(evts) = evts {
@@ -896,8 +902,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 								.expect("Couldn't send error report to frontend");
 							}
 						},
-						FileIdMap::new(),
-						notify::Config::default()
+						FileIdMap::new()
 					)?;
 
 					watcher.watch(path, RecursiveMode::Recursive)?;

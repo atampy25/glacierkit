@@ -28,6 +28,7 @@ use velcro::vec;
 use crate::{
 	HashMap, Notification, NotificationKind, SWEET_HASH_LIST_ENDPOINT, SWEET_HASH_LIST_VERSION_ENDPOINT,
 	bin1::deserialize_generic,
+	biome::format_json,
 	event_handling::resource_overview::{get_extract_kinds, initialise_resource_overview},
 	finish_task,
 	game::{DynGameFiles, GameFiles, VanillaGame, custom_game_install},
@@ -640,6 +641,12 @@ pub async fn open_file(app: &AppHandle, path: impl AsRef<Path>) -> Result<()> {
 						TextFileType::Json
 					};
 
+					let content = fs::read_to_string(path)
+						.context("Couldn't read file")?
+						.replace("\r\n", "\n");
+
+					let content = format_json(content.to_owned()).unwrap_or(content);
+
 					app_state
 						.editor_states
 						.insert(
@@ -647,9 +654,7 @@ pub async fn open_file(app: &AppHandle, path: impl AsRef<Path>) -> Result<()> {
 							EditorState {
 								file: Some(path.to_owned()),
 								data: EditorData::Text {
-									content: fs::read_to_string(path)
-										.context("Couldn't read file")?
-										.replace("\r\n", "\n"),
+									content,
 									file_type: file_type.to_owned()
 								},
 								..Default::default()
@@ -1131,6 +1136,12 @@ pub async fn open_file(app: &AppHandle, path: impl AsRef<Path>) -> Result<()> {
 							}
 
 							_ => {
+								let content = fs::read_to_string(path)
+									.context("Couldn't read file")?
+									.replace("\r\n", "\n");
+
+								let content = format_json(content.to_owned()).unwrap_or(content);
+
 								app_state
 									.editor_states
 									.insert(
@@ -1138,9 +1149,7 @@ pub async fn open_file(app: &AppHandle, path: impl AsRef<Path>) -> Result<()> {
 										EditorState {
 											file: Some(path.to_owned()),
 											data: EditorData::Text {
-												content: fs::read_to_string(path)
-													.context("Couldn't read file")?
-													.replace("\r\n", "\n"),
+												content,
 												file_type: TextFileType::Json
 											},
 											..Default::default()
@@ -1182,6 +1191,12 @@ pub async fn open_file(app: &AppHandle, path: impl AsRef<Path>) -> Result<()> {
 				extension if extension.ends_with(".json") => {
 					let id = Uuid::new_v4();
 
+					let content = fs::read_to_string(path)
+						.context("Couldn't read file")?
+						.replace("\r\n", "\n");
+
+					let content = format_json(content.to_owned()).unwrap_or(content);
+
 					app_state
 						.editor_states
 						.insert(
@@ -1189,9 +1204,7 @@ pub async fn open_file(app: &AppHandle, path: impl AsRef<Path>) -> Result<()> {
 							EditorState {
 								file: Some(path.to_owned()),
 								data: EditorData::Text {
-									content: fs::read_to_string(path)
-										.context("Couldn't read file")?
-										.replace("\r\n", "\n"),
+									content,
 									file_type: TextFileType::Json
 								},
 								..Default::default()

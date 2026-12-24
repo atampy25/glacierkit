@@ -35,21 +35,21 @@ features = []
 tryvial = "0.2.0"
 anyhow = "1.0.102"
 fn-error-context = "0.2.1"
-walkdir = "2.4.0"
-itertools = "0.14.0"
+walkdir = "3.1.1"
+itertools = "0.16.0"
 trash = "5.2.1"
 velcro = "0.5.4"
 arboard = "3.3.0"
-rand = "0.10.1"
+rand = "0.10.5"
 glacier-ini = "1.1.1"
 rayon = "1.10.0"
 tauri-plugin-aptabase = "1.0.0"
-image = "0.25.5"
-json-patch = "4.1.0"
+image = "0.25.10"
+json-patch = "6.0.0"
 futures-util = "0.3.31"
-tokio-tungstenite = "0.29.0"
+tokio-tungstenite = "0.30.0"
 debounced = "0.2.0"
-notify-debouncer-full = "0.7.0"
+notify-debouncer-full = "0.8.0"
 tokio-stream = "0.1.17"
 log = { version = "0.4.33", features = ["max_level_debug"] }
 biome_json_formatter = "0.5.7"
@@ -85,8 +85,8 @@ strum = { version = "0.28.0", features = ["derive"] }
 regex = "1.12.3"
 lazy-regex = "3.6.0"
 rapidhash = { version = "4.4.1", features = ["rand", "unsafe"] }
-regex-automata = "0.4.14"
-dirs = "6.0.0"
+regex-automata = "0.4.19"
+dirs = "7.0.0"
 mesh-tools = "0.22.0"
 tempfile = "3.27.0"
 glam = { version = "0.32.1", features = ["serde"] }
@@ -116,9 +116,9 @@ simple-mod-framework-core = { git = "https://github.com/hitman-rs/simple-mod-fra
 simple-mod-framework-types = { git = "https://github.com/hitman-rs/simple-mod-framework", version = "0.0.0" }
 md5 = "0.8.1"
 eyre = "0.6.14"
-relative-path = "2.0.3"
+relative-path = "2.1.0"
 futures = "0.3.34"
-indexmap = "2.14.2"
+indexmap = "2.15.0"
 ordered-float = "5.5.1"
 facet-json-schema = { path = "facet-json-schema" }
 
@@ -127,7 +127,7 @@ version = "1.43.0"
 features = ["macros", "rt-multi-thread"]
 
 [dependencies.reqwest]
-version = "0.13.2"
+version = "0.13.5"
 features = ["json"]
 
 [dependencies.derive_more]
@@ -182,17 +182,16 @@ version = "1.6.0"
 features = ["serde"]
 
 [dependencies.notify]
-version = "8.0.0"
+version = "9.0.1"
 default-features = false
 features = ["macos_fsevent"]
 
 [dependencies.quickentity-rs]
 git = "https://github.com/atampy25/quickentity-rs"
-branch = "v3.2"
 features = ["schemars", "all-games"]
 
 [dependencies.glacier-texture]
-version = "2.1.1"
+version = "2.2.0"
 
 [dependencies.glacier-geometry]
 git = "https://github.com/dafitius/GlacierFormats-rs"

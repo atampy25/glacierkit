@@ -14,8 +14,7 @@ pub fn convert_resource<T: SweetResource>(
 	data: &[u8],
 	metadata: &ResourceMetadata
 ) -> Result<T> {
-	game.smf_context()
-		.sweet_context(hash_list)
+	game.sweet_context(hash_list)
 		.convert(data, metadata)
 		.map_err(|e| anyhow!("Sweet error: {}", report(&e)))
 }

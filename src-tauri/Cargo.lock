@@ -201,7 +201,7 @@ dependencies = [
 	"debounced",
 	"delegate",
 	"derive_more",
-	"dirs 6.0.0",
+	"dirs 7.0.0",
 	"dynosaur",
 	"ecow",
 	"egui",
@@ -226,8 +226,8 @@ dependencies = [
 	"image 0.25.10",
 	"indexmap 2.15.0",
 	"inventory",
-	"itertools 0.14.0",
-	"json-patch 4.2.0",
+	"itertools 0.16.0",
+	"json-patch 6.0.0",
 	"lazy-regex",
 	"lewton",
 	"log",
@@ -246,7 +246,7 @@ dependencies = [
 	"papaya",
 	"parking_lot",
 	"percent-encoding",
-	"quickentity-rs 1.0.0 (git+https://github.com/atampy25/quickentity-rs?branch=v3.2)",
+	"quickentity-rs",
 	"rand 0.10.5",
 	"rapidhash",
 	"rayon",
@@ -291,7 +291,7 @@ dependencies = [
 	"ttmap",
 	"uuid",
 	"velcro",
-	"walkdir",
+	"walkdir 3.1.1",
 	"whirlwind",
 	"ww2ogg"
 ]
@@ -507,11 +507,6 @@ version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "301801c08259e328a1c7da556608c0c22687708831b22024dbd3a57ea741e6de"
 dependencies = ["portable-atomic", "portable-atomic-util"]
-
-[[package]]
-name = "auto_context"
-version = "0.1.0"
-source = "git+https://github.com/atampy25/quickentity-rs?branch=v3.2#e75338850a95d6d3207488d42dbc89288fb13d04"
 
 [[package]]
 name = "auto_context"
@@ -4325,7 +4320,7 @@ name = "gix-features"
 version = "0.48.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1849ae154d38bc403185be14fa871e38e3c93ee606875d94e207fdb9fba52dbc"
-dependencies = ["bytes", "crc32fast", "crossbeam-channel", "gix-path", "gix-trace", "gix-utils", "libc", "once_cell", "parking_lot", "prodash", "thiserror 2.0.24", "walkdir", "zlib-rs"]
+dependencies = ["bytes", "crc32fast", "crossbeam-channel", "gix-path", "gix-trace", "gix-utils", "libc", "once_cell", "parking_lot", "prodash", "thiserror 2.0.24", "walkdir 2.5.1", "zlib-rs"]
 
 [[package]]
 name = "gix-filter"
@@ -5956,6 +5951,13 @@ checksum = "8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc"
 dependencies = ["either"]
 
 [[package]]
+name = "itertools"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "de7aab33a5f321dcd218eee5771b2b5fab21fcc09c39b40b7e2adb8fd882bfe8"
+dependencies = ["either"]
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6048,7 +6050,7 @@ name = "jni"
 version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1a87aa2bb7d2af34197c04845522473242e1aa17c12f4935d5856491a7fb8c97"
-dependencies = ["cesu8", "cfg-if", "combine", "jni-sys 0.3.1", "log", "thiserror 1.0.69", "walkdir", "windows-sys 0.45.0"]
+dependencies = ["cesu8", "cfg-if", "combine", "jni-sys 0.3.1", "log", "thiserror 1.0.69", "walkdir 2.5.1", "windows-sys 0.45.0"]
 
 [[package]]
 name = "jni"
@@ -6124,6 +6126,13 @@ name = "json-patch"
 version = "5.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aa295c8f71b9bad32d060e0e145f96dcba0cc6c6171e129646140d1c96b05617"
+dependencies = ["jsonptr 0.8.2", "serde", "serde_json", "thiserror 2.0.24"]
+
+[[package]]
+name = "json-patch"
+version = "6.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dad96577e67e2a81948d409d9ac65e9a89f7f30044397c8bcff58f14fac1607d"
 dependencies = ["jsonptr 0.8.2", "serde", "serde_json", "thiserror 2.0.24"]
 
 [[package]]
@@ -7048,17 +7057,17 @@ dependencies = ["windows-sys 0.61.2"]
 
 [[package]]
 name = "notify"
-version = "8.2.2"
+version = "9.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c41a04a5f59df9322cc657286dd2d79f90816119b22c5f847607c850110205ab"
-dependencies = ["bitflags 2.13.2", "inotify", "kqueue", "libc", "log", "mio", "notify-types", "objc2-core-foundation", "objc2-core-services", "walkdir", "windows-sys 0.61.2"]
+checksum = "e881f5cf1b314c98756a76a7e169f7108228ab74654c749b1c7bcf9127ce257f"
+dependencies = ["bitflags 2.13.2", "inotify", "kqueue", "libc", "log", "mio", "notify-types", "objc2-core-foundation", "objc2-core-services", "walkdir 2.5.1", "windows-sys 0.101.0", "xxhash-rust"]
 
 [[package]]
 name = "notify-debouncer-full"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c02b49179cfebc9932238d04d6079912d26de0379328872846118a0fa0dbb302"
-dependencies = ["file-id", "log", "notify", "notify-types", "walkdir"]
+checksum = "6b4029a4d8d71c0c466e412c30a0bf3bfb009677f6c4172a76a02d11f8d39047"
+dependencies = ["file-id", "log", "notify", "notify-types", "rustc-hash 2.1.5", "walkdir 2.5.1"]
 
 [[package]]
 name = "notify-types"
@@ -8195,38 +8204,10 @@ dependencies = ["equivalent", "hashbrown 0.16.1"]
 [[package]]
 name = "quickentity-rs"
 version = "1.0.0"
-source = "git+https://github.com/atampy25/quickentity-rs?branch=v3.2#e75338850a95d6d3207488d42dbc89288fb13d04"
-dependencies = [
-	"anyhow",
-	"auto_context 0.1.0 (git+https://github.com/atampy25/quickentity-rs?branch=v3.2)",
-	"crc32fast",
-	"ecow",
-	"fn-error-context",
-	"glacier-bin1",
-	"glacier-commons",
-	"glam 0.32.1",
-	"identity-hash",
-	"itertools 0.15.0",
-	"ordermap",
-	"rapidhash",
-	"rayon",
-	"schemars 1.2.3",
-	"serde",
-	"serde_json",
-	"serde_with",
-	"specta",
-	"thiserror 2.0.24",
-	"tryvial",
-	"uuid"
-]
-
-[[package]]
-name = "quickentity-rs"
-version = "1.0.0"
 source = "git+https://github.com/atampy25/quickentity-rs#98dc41e51ae64b504ed335a8a00e5f4899517823"
 dependencies = [
 	"anyhow",
-	"auto_context 0.1.0 (git+https://github.com/atampy25/quickentity-rs)",
+	"auto_context",
 	"better-rune-derive",
 	"crc32fast",
 	"ecow",
@@ -8240,6 +8221,7 @@ dependencies = [
 	"rapidhash",
 	"rayon",
 	"rune",
+	"schemars 1.2.3",
 	"serde",
 	"serde_json",
 	"serde_with",
@@ -9387,11 +9369,18 @@ checksum = "a978451301f4db1d02937a4ab3ccce137717b81826e79b7d49ffe3244a13c3b8"
 dependencies = ["cfg-if", "cpufeatures 0.2.17", "digest 0.10.7"]
 
 [[package]]
+name = "sha1"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aacc4cc499359472b4abe1bf11d0b12e688af9a805fa5e3016f9a386dc2d0214"
+dependencies = ["cfg-if", "cpufeatures 0.3.2", "digest 0.11.3"]
+
+[[package]]
 name = "sha1-checked"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "89f599ac0c323ebb1c6082821a54962b839832b03984598375bff3975b804423"
-dependencies = ["digest 0.10.7", "sha1"]
+dependencies = ["digest 0.10.7", "sha1 0.10.7"]
 
 [[package]]
 name = "sha2"
@@ -9533,7 +9522,7 @@ dependencies = [
 	"pelite",
 	"petgraph",
 	"pico-args",
-	"quickentity-rs 1.0.0 (git+https://github.com/atampy25/quickentity-rs)",
+	"quickentity-rs",
 	"rand 0.10.5",
 	"ranked-semaphore",
 	"rayon",
@@ -9567,7 +9556,7 @@ dependencies = [
 	"url",
 	"uuid",
 	"velcro",
-	"walkdir",
+	"walkdir 2.5.1",
 	"xot",
 	"xxhash-rust"
 ]
@@ -9614,7 +9603,7 @@ dependencies = [
 	"tracing",
 	"tryvial",
 	"velcro",
-	"walkdir"
+	"walkdir 2.5.1"
 ]
 
 [[package]]
@@ -10227,7 +10216,7 @@ name = "tauri-build"
 version = "2.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a797d51e2e7e59c3679aa4b32019ce5c6c21769eaf05846364d41024c76ab9c1"
-dependencies = ["anyhow", "cargo_toml", "dirs 7.0.0", "glob", "json-patch 5.0.0", "semver", "serde_json", "static_vcruntime", "strsim", "tauri-utils", "tauri-winres", "walkdir"]
+dependencies = ["anyhow", "cargo_toml", "dirs 7.0.0", "glob", "json-patch 5.0.0", "semver", "serde_json", "static_vcruntime", "strsim", "tauri-utils", "tauri-winres", "walkdir 2.5.1"]
 
 [[package]]
 name = "tauri-codegen"
@@ -10250,7 +10239,7 @@ dependencies = [
 	"tauri-utils",
 	"thiserror 2.0.24",
 	"uuid",
-	"walkdir"
+	"walkdir 2.5.1"
 ]
 
 [[package]]
@@ -10265,7 +10254,7 @@ name = "tauri-plugin"
 version = "2.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c458aa06455c8fe2a142e696b736e329ea8c79c4a9663a8f828aa379c9e323ff"
-dependencies = ["anyhow", "glob", "plist", "schemars 0.8.22", "serde", "serde_json", "tauri-utils", "walkdir"]
+dependencies = ["anyhow", "glob", "plist", "schemars 0.8.22", "serde", "serde_json", "tauri-utils", "walkdir 2.5.1"]
 
 [[package]]
 name = "tauri-plugin-aptabase"
@@ -10505,7 +10494,7 @@ dependencies = [
 	"url",
 	"urlpattern",
 	"uuid",
-	"walkdir"
+	"walkdir 2.5.1"
 ]
 
 [[package]]
@@ -10676,9 +10665,9 @@ dependencies = ["futures-core", "pin-project-lite", "tokio"]
 
 [[package]]
 name = "tokio-tungstenite"
-version = "0.29.0"
+version = "0.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f72a05e828585856dacd553fba484c242c46e391fb0e58917c942ee9202915c"
+checksum = "17a073bfed563fa236697a068031408a93cd9522e08abf9933ead3e73411bd71"
 dependencies = ["futures-util", "log", "tokio", "tungstenite"]
 
 [[package]]
@@ -10901,10 +10890,10 @@ checksum = "10348885d8e2c046d2ea30c3cf084af2a3382612be941ac46bd998ac686d4182"
 
 [[package]]
 name = "tungstenite"
-version = "0.29.0"
+version = "0.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c01152af293afb9c7c2a57e4b559c5620b421f6d133261c60dd2d0cdb38e6b8"
-dependencies = ["bytes", "data-encoding", "http", "httparse", "log", "rand 0.9.5", "sha1", "thiserror 2.0.24"]
+checksum = "e48ac77174b19c110a50ab2128b24215ac9cb40e0e12e093fb602d175c569d22"
+dependencies = ["bytes", "data-encoding", "http", "httparse", "log", "rand 0.10.5", "sha1 0.11.0", "thiserror 2.0.24"]
 
 [[package]]
 name = "twox-hash"
@@ -11246,6 +11235,13 @@ version = "2.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
 dependencies = ["same-file", "winapi-util"]
+
+[[package]]
+name = "walkdir"
+version = "3.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d99cfc326f8bdfc7d9b8db9c2f02873a493eb56853f75a568893b4a9eaa843c2"
+dependencies = ["cc", "libc", "same-file", "windows-sys 0.101.0"]
 
 [[package]]
 name = "want"
