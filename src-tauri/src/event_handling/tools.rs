@@ -92,6 +92,13 @@ impl std::fmt::Display for FileAction {
 }
 
 impl FileAction {
+	pub fn menu_entries(path: &Path) -> Result<Vec<(String, String, Self)>> {
+		Ok(Self::all_available(path)?
+			.into_iter()
+			.map(|x| (x.to_string(), x.icon(), x))
+			.collect())
+	}
+
 	#[try_fn]
 	pub fn all_available(path: &Path) -> Result<Vec<Self>> {
 		let extension = path.file_name().context("No file name")?.to_string_lossy();
@@ -1306,13 +1313,12 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 			}
 
 			GameBrowserEvent::Extract { resource, kind } => {
-				if let Some(game) = app_state.game.load().as_ref()
-					&& let Some(tonytools_hash_list) = app_state.tonytools_hash_list.load().as_ref()
-				{
+				if let Some(game) = app_state.game.load().as_ref() {
+					let sweet_hash_list = app_state.sweet_hash_list.load();
 					let hash = resource.0;
 
 					let task = start_task(app, format!("Extracting {hash}"))?;
-					match extract_file(game, tonytools_hash_list, hash, kind) {
+					match extract_file(game, &sweet_hash_list, hash, kind) {
 						Ok(extracted) => {
 							finish_task(app, task)?;
 
@@ -1370,9 +1376,9 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 				kinds,
 				use_paths
 			} => {
-				if let Some(game) = app_state.game.load().as_ref()
-					&& let Some(tonytools_hash_list) = app_state.tonytools_hash_list.load().as_ref()
-				{
+				if let Some(game) = app_state.game.load().as_ref() {
+					let sweet_hash_list = app_state.sweet_hash_list.load();
+
 					let mut dialog = app.dialog().file().set_title("Extract to folder");
 
 					if let Some(project) = app_state.project.load().as_ref() {
@@ -1425,7 +1431,7 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 									.filter_map(|(ty, kind)| (*ty == resource_type).then_some(kind))
 									.cloned()
 								{
-									let Ok(extracted) = extract_file(game, tonytools_hash_list, id, kind) else {
+									let Ok(extracted) = extract_file(game, &sweet_hash_list, id, kind) else {
 										return Ok(());
 									};
 

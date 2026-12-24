@@ -32,6 +32,7 @@ use std::{
 };
 
 use anyhow::{Context, Error, Result, anyhow, bail};
+use arc_swap::ArcSwap;
 use fn_error_context::context;
 use futures_util::StreamExt;
 use glacier_commons::{game_detection::detect_installs, hash_list::HASH_LIST};
@@ -46,6 +47,7 @@ use serde_json::{Value, json, to_value};
 use tauri::{AppHandle, Emitter, Manager, async_runtime};
 use tauri_plugin_aptabase::{EventTracker, InitOptions};
 use tauri_plugin_dialog::DialogExt;
+use tonytools::sweet::hashlist::SweetHashList;
 use tryvial::try_fn;
 use uuid::Uuid;
 use velcro::vec;
@@ -83,11 +85,11 @@ pub type PapayaSet<K, S = rapidhash::fast::RandomState> = papaya::HashSet<K, S>;
 pub type ShardMap<K, V, S = rapidhash::fast::RandomState> = whirlwind::ShardMap<K, V, S>;
 pub type ShardSet<K, S = rapidhash::fast::RandomState> = whirlwind::ShardSet<K, S>;
 
-pub const TONYTOOLS_HASH_LIST_VERSION_ENDPOINT: &str =
-	"https://github.com/glacier-modding/Hitman-l10n-Hashes/releases/latest/download/version.json";
+pub const SWEET_HASH_LIST_VERSION_ENDPOINT: &str =
+	"https://github.com/glacier-modding/Game-l10n-Hashes/releases/latest/download/version.json";
 
-pub const TONYTOOLS_HASH_LIST_ENDPOINT: &str =
-	"https://github.com/glacier-modding/Hitman-l10n-Hashes/releases/latest/download/hash_list.hmla";
+pub const SWEET_HASH_LIST_ENDPOINT: &str =
+	"https://github.com/glacier-modding/Game-l10n-Hashes/releases/latest/download/hash_list.g2sw";
 
 thread_local!(static IS_MAIN_THREAD: Cell<bool> = const { Cell::new(false) });
 thread_local!(static LOG_DIR: Cell<PathBuf> = Cell::new(Default::default()));
@@ -369,10 +371,12 @@ async fn main() {
 			app.manage(AppState {
 				game_installs,
 				project: None.into(),
-				tonytools_hash_list: fs::read(app_data_path.join("tonytools_hash_list.hmla"))
-					.ok()
-					.and_then(|x| tonytools::hashlist::HashList::load(&x).ok().map(|x| x.into()))
-					.into(),
+				sweet_hash_list: ArcSwap::from_pointee(
+					fs::read(app_data_path.join("sweet_hash_list.g2sw"))
+						.ok()
+						.and_then(|x| SweetHashList::load(&x).ok())
+						.unwrap_or_default()
+				),
 				fs_watcher: None.into(),
 				editor_states: Arc::new(ShardMap::with_hasher(Default::default())),
 				editor_removal: Arc::new(ShardMap::with_hasher(Default::default())),
@@ -620,15 +624,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 						files: files
 							.iter()
 							.filter(|(_, is_folder)| !is_folder)
-							.map(|(path, _)| {
-								Ok((
-									path.to_owned(),
-									FileAction::all_available(path)?
-										.into_iter()
-										.map(|x| (x.to_string(), x.icon(), x))
-										.collect()
-								))
-							})
+							.map(|(path, _)| Ok((path.to_owned(), FileAction::menu_entries(path)?)))
 							.collect::<Result<Vec<_>>>()?
 					}))
 				)?;
@@ -678,13 +674,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 															.iter()
 															.filter(|(_, is_folder)| !is_folder)
 															.map(|(path, _)| {
-																Ok((
-																	path.to_owned(),
-																	FileAction::all_available(path)?
-																		.into_iter()
-																		.map(|x| (x.to_string(), x.icon(), x))
-																		.collect()
-																))
+																Ok((path.to_owned(), FileAction::menu_entries(path)?))
 															})
 															.collect::<Result<Vec<_>>>()?
 													}
@@ -724,10 +714,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 																FileBrowserRequest::SetFileActions {
 																	files: vec![(
 																		path.to_owned(),
-																		FileAction::all_available(path)?
-																			.into_iter()
-																			.map(|x| (x.to_string(), x.icon(), x))
-																			.collect()
+																		FileAction::menu_entries(path)?
 																	)]
 																}
 															))
@@ -772,10 +759,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 																	FileBrowserRequest::SetFileActions {
 																		files: vec![(
 																			path.to_owned(),
-																			FileAction::all_available(path)?
-																				.into_iter()
-																				.map(|x| (x.to_string(), x.icon(), x))
-																				.collect()
+																			FileAction::menu_entries(path)?
 																		)]
 																	}
 																))
@@ -812,17 +796,11 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 															files: vec![
 																(
 																	old_path.to_owned(),
-																	FileAction::all_available(old_path)?
-																		.into_iter()
-																		.map(|x| (x.to_string(), x.icon(), x))
-																		.collect()
+																	FileAction::menu_entries(old_path)?
 																),
 																(
 																	new_path.to_owned(),
-																	FileAction::all_available(new_path)?
-																		.into_iter()
-																		.map(|x| (x.to_string(), x.icon(), x))
-																		.collect()
+																	FileAction::menu_entries(new_path)?
 																),
 															]
 														}
@@ -869,10 +847,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 														FileBrowserRequest::SetFileActions {
 															files: vec![(
 																path.to_owned(),
-																FileAction::all_available(path)?
-																	.into_iter()
-																	.map(|x| (x.to_string(), x.icon(), x))
-																	.collect()
+																FileAction::menu_entries(path)?
 															)]
 														}
 													))

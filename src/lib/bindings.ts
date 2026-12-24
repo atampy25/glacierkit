@@ -966,7 +966,7 @@ export type ExtractKind =
 	| { type: "multiOgg" }
 	| { type: "wav" }
 	| { type: "multiWav" }
-	| { type: "hMLanguages" }
+	| { type: "sweet" }
 	| { type: "materialInstance" }
 	| { type: "materialEntity" }
 	| { type: "soundDefs" }
@@ -1644,9 +1644,11 @@ export type ResourceOverviewData =
 	| { type: "repository" }
 	| { type: "unlockables" }
 	| {
-			type: "hMLanguages"
+			type: "sweet"
 			data: {
 				json: string
+				// SweetDialogEvent only. Each switch group's id as found in `json` along with its switch names.
+				switchGroups: [string, string[]][]
 			}
 	  }
 	| {
@@ -1727,7 +1729,7 @@ export type ResourceOverviewRequest_Deserialize = {
 		pathOrHint: string | null
 		size: number
 		// Hash, type, path/hint, flags
-		dependencies: [string, string, string | null, ReferenceFlags_Deserialize][]
+		dependencies: [string, string | null, string | null, ReferenceFlags_Deserialize][]
 		// Hash, type, path/hint
 		reverseDependencies: [string, string, string | null][]
 		changelog: ResourceChangelogEntry[]
@@ -1745,7 +1747,7 @@ export type ResourceOverviewRequest_Serialize = {
 		pathOrHint: string | null
 		size: number
 		// Hash, type, path/hint, flags
-		dependencies: [string, string, string | null, ReferenceFlags_Serialize][]
+		dependencies: [string, string | null, string | null, ReferenceFlags_Serialize][]
 		// Hash, type, path/hint
 		reverseDependencies: [string, string, string | null][]
 		changelog: ResourceChangelogEntry[]

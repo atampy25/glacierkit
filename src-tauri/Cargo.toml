@@ -41,7 +41,7 @@ trash = "5.2.1"
 velcro = "0.5.4"
 arboard = "3.3.0"
 rand = "0.10.1"
-glacier-ini = "0.1.0"
+glacier-ini = "1.1.1"
 rayon = "1.10.0"
 tauri-plugin-aptabase = "1.0.0"
 image = "0.25.5"
@@ -147,7 +147,7 @@ git = "https://github.com/atampy25/hitman-behavior"
 
 [dependencies.glacier-commons]
 git = "https://github.com/atampy25/glacier-commons"
-features = ["serde", "specta", "rpkg-rs", "glacier-texture", "tonytools", "hash-list", "hash-list-download", "game-detection", "macros"]
+features = ["serde", "specta", "rpkg-rs", "glacier-texture", "hash-list", "hash-list-download", "game-detection", "macros"]
 
 [dependencies.glacier-formats]
 git = "https://github.com/atampy25/glacier-formats"
@@ -200,6 +200,7 @@ branch = "primitive-refactor"
 
 [dependencies.tonytools]
 git = "https://github.com/AnthonyFuller/tonytools-rs"
+branch = "v2"
 
 [dependencies.image_0_24]
 package = "image"

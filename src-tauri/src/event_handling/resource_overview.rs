@@ -1,13 +1,16 @@
 use std::{
 	fs::{self, File},
-	io::{BufWriter, Cursor},
-	ops::Deref
+	io::{BufWriter, Cursor}
 };
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, bail};
 use ecow::{EcoString, eco_format};
 use fn_error_context::context;
-use glacier_commons::{game::GlacierGame, metadata::RuntimeID, rpkg_tool::RpkgResourceMeta};
+use glacier_commons::{
+	game::GlacierGame,
+	metadata::{ResourceType, RuntimeID},
+	resource_type
+};
 use glacier_formats::{
 	material::{MaterialEntity, MaterialInstance},
 	sdef::SoundDefinitions,
@@ -30,20 +33,28 @@ use serde::Serialize;
 use serde_json::to_string;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
-use tonytools::hmlanguages;
-use tryvial::{try_block, try_fn};
+use tonytools::{
+	match_sweet_resource_type,
+	sweet::{
+		SweetResource,
+		dlge::{SweetDialogEvent, containers::DialogContainer},
+		hashlist::{HashKind, SweetHashList},
+		locr::LocalizedTextResource
+	}
+};
+use tryvial::try_fn;
 use uuid::Uuid;
 use ww2ogg::{CodebookLibrary, WwiseRiffVorbis};
 
 use crate::{
 	HashSet, Notification, NotificationKind,
 	bin1::{deserialize_generic, deserialize_generic_writer},
-	biome::format_json,
+	biome::{format_json, to_string_clear},
 	finish_task,
 	game::GameFiles,
 	general::{get_name, open_in_editor},
 	geometry::{parse_prim_to_glb, parse_prim_to_obj, parse_scene_to_glb},
-	languages::get_language_map,
+	languages::convert_resource,
 	model::{
 		AppState, EditorData, EditorRequest, EditorRequestData, EditorState, EditorType, ExtractKind, Hash,
 		ImageExtractFormat, Request, ResourceOverviewData, ResourceOverviewEvent, ResourceOverviewRequest, TabRequest,
@@ -51,6 +62,40 @@ use crate::{
 	},
 	send_notification, send_request, start_task
 };
+
+#[try_fn]
+fn sweet_json<T: SweetResource>(
+	game: &impl GameFiles,
+	hash_list: &SweetHashList,
+	resource: RuntimeID
+) -> Result<String> {
+	let (res_meta, res_data) = game.extract_latest_resource(resource)?;
+	let converted: T = convert_resource(game, hash_list, &res_data, &res_meta)?;
+	to_string_clear(&converted)?
+}
+
+fn dlge_switch_groups(game: &impl GameFiles, dlge: &SweetDialogEvent) -> Vec<(String, Vec<String>)> {
+	dlge.containers()
+		.filter_map(|c| match c {
+			DialogContainer::WavFile(wav) => wav.switch_group.as_ref().map(|group| group.id),
+			_ => None
+		})
+		.unique()
+		.filter_map(|id| Some((id.to_string(), switch_names(game, id).ok()?)))
+		.collect()
+}
+
+#[try_fn]
+fn switch_names(game: &impl GameFiles, id: RuntimeID) -> Result<Vec<String>> {
+	let (_, data) = game.extract_latest_resource(id)?;
+	let wswb = deserialize_generic(game.version(), resource_type!("WSWB"), &data)?;
+	wswb["m_aSwitches"]
+		.as_array()
+		.context("WSWB has no m_aSwitches")?
+		.iter()
+		.map(|switch| switch["m_sName"].as_str().unwrap_or("???").to_owned())
+		.collect()
+}
 
 #[try_fn]
 #[context("Couldn't open resource overview for {resource}")]
@@ -461,322 +506,54 @@ pub async fn initialise_resource_overview(
 						xml: String::from_utf8(game.extract_latest_resource(hash)?.1)?
 					},
 
-					"CLNG" => ResourceOverviewData::HMLanguages {
-						json: {
-							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
+					"DLGE" => {
+						let hash_list = app_state.sweet_hash_list.load();
+						let (res_meta, res_data) = game.extract_latest_resource(hash)?;
+						let dlge: SweetDialogEvent = convert_resource(game, &hash_list, &res_data, &res_meta)?;
 
-							let clng = {
-								let mut iteration = 0;
-
-								loop {
-									if let Ok::<_, anyhow::Error>(x) = try_block! {
-										let langmap = get_language_map(game.version(), iteration)
-											.context("No more alternate language maps available")?;
-
-										let clng = hmlanguages::clng::CLNG::new(game.version().into(), langmap.1.to_owned())
-											.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-										clng.convert(
-											&res_data,
-											to_string(
-												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false, game.languages())
-													.context("Invalid language in reference")?
-											)?
-										)
-										.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-									} {
-										break x;
-									} else {
-										iteration += 1;
-
-										if get_language_map(game.version(), iteration).is_none() {
-											bail!("No more alternate language maps available");
-										}
-									}
-								}
-							};
-
-							let mut buf = Vec::new();
-							let formatter = serde_json::ser::PrettyFormatter::with_indent(b"\t");
-							let mut ser = serde_json::Serializer::with_formatter(&mut buf, formatter);
-
-							clng.serialize(&mut ser)?;
-
-							String::from_utf8(buf)?
+						ResourceOverviewData::Sweet {
+							switch_groups: dlge_switch_groups(game, &dlge),
+							json: to_string_clear(&dlge)?
 						}
-					},
+					}
 
-					"DITL" => ResourceOverviewData::HMLanguages {
-						json: {
-							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
+					rt @ ("CLNG" | "DITL" | "LOCR" | "RTLV") => {
+						let hash_list = app_state.sweet_hash_list.load();
 
-							let ditl = hmlanguages::ditl::DITL::new(
-								app_state
-									.tonytools_hash_list
-									.load()
-									.as_ref()
-									.context("No TonyTools hash list available")?
-									.deref()
-									.to_owned()
-							)
-							.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-							let mut buf = Vec::new();
-							let formatter = serde_json::ser::PrettyFormatter::with_indent(b"\t");
-							let mut ser = serde_json::Serializer::with_formatter(&mut buf, formatter);
-
-							ditl.convert(
-								&res_data,
-								to_string(
-									&RpkgResourceMeta::from_resource_metadata(
-										res_meta.to_extended(&res_data, game.version())?,
-										false,
-										game.languages()
-									)
-									.context("Invalid language in reference")?
-								)?
-							)
-							.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-							.serialize(&mut ser)?;
-
-							String::from_utf8(buf)?
+						ResourceOverviewData::Sweet {
+							json: match_sweet_resource_type!(
+								ResourceType::try_from(rt)?,
+								|R| sweet_json::<R>(game, &hash_list, hash)?,
+								_ => unreachable!()
+							),
+							switch_groups: vec![]
 						}
-					},
-
-					"DLGE" => ResourceOverviewData::HMLanguages {
-						json: {
-							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
-
-							let dlge = {
-								let mut iteration = 0;
-
-								loop {
-									if let Ok::<_, anyhow::Error>(x) = try_block! {
-										let langmap = get_language_map(game.version(), iteration)
-											.context("No more alternate language maps available")?;
-
-										let dlge = hmlanguages::dlge::DLGE::new(
-											app_state
-												.tonytools_hash_list
-												.load()
-												.as_ref()
-												.context("No TonyTools hash list available")?
-												.deref()
-												.to_owned(),
-											game.version().into(),
-											langmap.1.to_owned(),
-											None,
-											false
-										)
-										.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-										dlge.convert(
-											&res_data,
-											to_string(
-												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false, game.languages())
-													.context("Invalid language in reference")?
-											)?
-										)
-										.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-									} {
-										break x;
-									} else {
-										iteration += 1;
-
-										if get_language_map(game.version(), iteration).is_none() {
-											bail!("No more alternate language maps available");
-										}
-									}
-								}
-							};
-
-							let mut buf = Vec::new();
-							let formatter = serde_json::ser::PrettyFormatter::with_indent(b"\t");
-							let mut ser = serde_json::Serializer::with_formatter(&mut buf, formatter);
-
-							dlge.serialize(&mut ser)?;
-
-							String::from_utf8(buf)?
-						}
-					},
-
-					"LOCR" => ResourceOverviewData::HMLanguages {
-						json: {
-							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
-
-							let locr = {
-								let mut iteration = 0;
-
-								loop {
-									if let Ok::<_, anyhow::Error>(x) = try_block! {
-										let langmap = get_language_map(game.version(), iteration)
-											.context("No more alternate language maps available")?;
-
-										let locr = hmlanguages::locr::LOCR::new(
-											app_state
-												.tonytools_hash_list
-												.load()
-												.as_ref()
-												.context("No TonyTools hash list available")?
-												.deref()
-												.to_owned(),
-											game.version().into(),
-											langmap.1.to_owned(),
-											langmap.0
-										)
-										.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-										locr.convert(
-											&res_data,
-											to_string(
-												&RpkgResourceMeta::from_resource_metadata(res_meta.to_owned().to_extended(&res_data, game.version())?, false, game.languages())
-													.context("Invalid language in reference")?
-											)?
-										)
-										.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-									} {
-										break x;
-									} else {
-										iteration += 1;
-
-										if get_language_map(game.version(), iteration).is_none() {
-											bail!("No more alternate language maps available");
-										}
-									}
-								}
-							};
-
-							let mut buf = Vec::new();
-							let formatter = serde_json::ser::PrettyFormatter::with_indent(b"\t");
-							let mut ser = serde_json::Serializer::with_formatter(&mut buf, formatter);
-
-							locr.serialize(&mut ser)?;
-
-							String::from_utf8(buf)?
-						}
-					},
-
-					"RTLV" => ResourceOverviewData::HMLanguages {
-						json: {
-							let (res_meta, res_data) = game.extract_latest_resource(hash)?;
-
-							let rtlv = hmlanguages::rtlv::RTLV::new(game.version().into(), None)
-								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-								.convert(
-									&res_data,
-									to_string(
-										&RpkgResourceMeta::from_resource_metadata(
-											res_meta.to_extended(&res_data, game.version())?,
-											false,
-											game.languages()
-										)
-										.context("Invalid language in reference")?
-									)?
-								)
-								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-							let mut buf = Vec::new();
-							let formatter = serde_json::ser::PrettyFormatter::with_indent(b"\t");
-							let mut ser = serde_json::Serializer::with_formatter(&mut buf, formatter);
-
-							rtlv.serialize(&mut ser)?;
-
-							String::from_utf8(buf)?
-						}
-					},
+					}
 
 					"LINE" => {
+						let hash_list = app_state.sweet_hash_list.load();
+
 						let (res_meta, res_data) = game.extract_latest_resource(hash)?;
 
 						let (locr_meta, locr_data) = game.extract_latest_resource(
 							res_meta.references.first().context("No LOCR dependency on LINE")?.id
 						)?;
 
-						let locr = {
-							let mut iteration = 0;
-
-							loop {
-								if let Ok::<_, anyhow::Error>(x) = try_block! {
-									let langmap = get_language_map(game.version(), iteration)
-										.context("No more alternate language maps available")?;
-
-									let locr = hmlanguages::locr::LOCR::new(
-										app_state
-											.tonytools_hash_list
-											.load()
-											.as_ref()
-											.context("No TonyTools hash list available")?
-											.deref()
-											.to_owned(),
-										game.version().into(),
-										langmap.1.to_owned(),
-										langmap.0
-									)
-									.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-									locr.convert(
-										&locr_data,
-										to_string(&RpkgResourceMeta::from_resource_metadata(
-											locr_meta.to_owned().to_extended(&locr_data, game.version())?,
-											false,
-											game.languages()
-										).context("Invalid language in reference")?)?
-									)
-									.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-								} {
-									break x;
-								} else {
-									iteration += 1;
-
-									if get_language_map(game.version(), iteration).is_none() {
-										bail!("No more alternate language maps available");
-									}
-								}
-							}
-						};
+						let locr: LocalizedTextResource = convert_resource(game, &hash_list, &locr_data, &locr_meta)?;
 
 						let res_data: [u8; 5] = res_data.try_into().ok().context("Couldn't read LINE data as u32")?;
 
 						let line_id = u32::from_le_bytes(res_data[0..4].try_into().unwrap());
 
-						let line_hash = format!("{:0>8X}", line_id);
-
-						let line_str = app_state
-							.tonytools_hash_list
-							.load()
-							.as_ref()
-							.context("No TonyTools hash list available")?
-							.lines
-							.get_by_left(&line_id)
-							.cloned();
+						let key = hash_list.for_game(game.version()).name_or_hex(HashKind::Line, line_id);
 
 						ResourceOverviewData::LocalisedLine {
-							key: line_str.to_owned().unwrap_or_else(|| line_hash.to_owned()),
-							languages: {
-								if let Some(line_str) = line_str {
-									locr.languages
-										.into_iter()
-										.filter_map(|(lang, keys)| {
-											if let serde_json::Value::String(val) = keys.get(&line_str)? {
-												Some((lang.to_owned(), val.to_owned()))
-											} else {
-												None
-											}
-										})
-										.collect::<Vec<_>>()
-								} else {
-									locr.languages
-										.into_iter()
-										.filter_map(|(lang, keys)| {
-											if let serde_json::Value::String(val) = keys.get(&line_hash)? {
-												Some((lang.to_owned(), val.to_owned()))
-											} else {
-												None
-											}
-										})
-										.collect::<Vec<_>>()
-								}
-							}
+							languages: locr
+								.languages
+								.into_iter()
+								.filter_map(|(lang, mut keys)| Some((lang.to_string(), keys.swap_remove(&key)?)))
+								.collect(),
+							key
 						}
 					}
 
@@ -993,7 +770,7 @@ pub fn get_extract_kinds(game: &impl GameFiles, id: RuntimeID) -> Result<Vec<Ext
 		}
 
 		"CLNG" | "DITL" | "DLGE" | "LOCR" | "RTLV" => {
-			kinds.push(ExtractKind::HMLanguages);
+			kinds.push(ExtractKind::Sweet);
 		}
 
 		"PRIM" => {
@@ -1057,7 +834,7 @@ pub fn get_extract_kinds(game: &impl GameFiles, id: RuntimeID) -> Result<Vec<Ext
 #[try_fn]
 pub fn extract_file(
 	game: &impl GameFiles,
-	tonytools_hash_list: &tonytools::hashlist::HashList,
+	sweet_hash_list: &SweetHashList,
 	id: RuntimeID,
 	kind: ExtractKind
 ) -> Result<Vec<ExtractedFile>> {
@@ -1087,14 +864,14 @@ pub fn extract_file(
 
 		ExtractKind::TBLUAsRaw => extract_file(
 			game,
-			tonytools_hash_list,
+			sweet_hash_list,
 			game.extract_entity(id)?.blueprint,
 			ExtractKind::Raw
 		)?,
 
 		ExtractKind::TBLUAsBin1Json => extract_file(
 			game,
-			tonytools_hash_list,
+			sweet_hash_list,
 			game.extract_entity(id)?.blueprint,
 			ExtractKind::Bin1Json
 		)?,
@@ -1441,197 +1218,20 @@ pub fn extract_file(
 				.collect::<Result<_>>()?
 		}
 
-		ExtractKind::HMLanguages => {
+		ExtractKind::Sweet => {
 			let (res_meta, res_data) = game.extract_latest_resource(id)?;
-			let resource_type = res_meta.resource_type;
+			let rt = res_meta.resource_type;
 
-			match resource_type.as_ref() {
-				"CLNG" => {
-					let clng = {
-						let mut iteration = 0;
+			let json = match_sweet_resource_type!(
+				rt,
+				|R| to_string(&convert_resource::<R>(game, sweet_hash_list, &res_data, &res_meta)?)?,
+				_ => bail!("Not a Sweet resource type")
+			);
 
-						loop {
-							if let Ok::<_, anyhow::Error>(x) = try_block! {
-								let langmap = get_language_map(game.version(), iteration)
-									.context("No more alternate language maps available")?;
-
-								let clng =
-									hmlanguages::clng::CLNG::new(game.version().into(), langmap.1.to_owned())
-										.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-								clng.convert(
-									&res_data,
-									to_string(
-										&RpkgResourceMeta::from_resource_metadata(
-											res_meta.to_owned().to_extended(&res_data, game.version())?,
-											false,
-											game.languages()
-										).context("Invalid language in reference")?
-									)?
-								)
-								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-							} {
-								break x;
-							} else {
-								iteration += 1;
-
-								if get_language_map(game.version(), iteration).is_none() {
-									bail!("No more alternate language maps available");
-								}
-							}
-						}
-					};
-
-					vec![ExtractedFile {
-						suffix: ".clng.json".into(),
-						data: format_json(to_string(&clng)?)?.into()
-					}]
-				}
-
-				"DITL" => {
-					let ditl = hmlanguages::ditl::DITL::new(tonytools_hash_list.to_owned())
-						.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-					vec![ExtractedFile {
-						suffix: ".ditl.json".into(),
-						data: format_json(to_string(
-							&ditl
-								.convert(
-									&res_data,
-									to_string(
-										&RpkgResourceMeta::from_resource_metadata(
-											res_meta.to_extended(&res_data, game.version())?,
-											false,
-											game.languages()
-										)
-										.context("Invalid language in reference")?
-									)?
-								)
-								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-						)?)?
-						.into()
-					}]
-				}
-
-				"DLGE" => {
-					let dlge = {
-						let mut iteration = 0;
-
-						loop {
-							if let Ok::<_, anyhow::Error>(x) = try_block! {
-								let langmap = get_language_map(game.version(), iteration)
-									.context("No more alternate language maps available")?;
-
-								let dlge = hmlanguages::dlge::DLGE::new(
-									tonytools_hash_list
-										.to_owned(),
-									game.version().into(),
-									langmap.1.to_owned(),
-									None,
-									false
-								)
-								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-								dlge.convert(
-									&res_data,
-									to_string(
-										&RpkgResourceMeta::from_resource_metadata(
-											res_meta.to_owned().to_extended(&res_data, game.version())?,
-											false,
-											game.languages()
-										).context("Invalid language in reference")?
-									)?
-								)
-								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-							} {
-								break x;
-							} else {
-								iteration += 1;
-
-								if get_language_map(game.version(), iteration).is_none() {
-									bail!("No more alternate language maps available");
-								}
-							}
-						}
-					};
-
-					vec![ExtractedFile {
-						suffix: ".dlge.json".into(),
-						data: format_json(to_string(&dlge)?)?.into()
-					}]
-				}
-
-				"LOCR" => {
-					let locr = {
-						let mut iteration = 0;
-
-						loop {
-							if let Ok::<_, anyhow::Error>(x) = try_block! {
-								let langmap = get_language_map(game.version(), iteration)
-									.context("No more alternate language maps available")?;
-
-								let locr = hmlanguages::locr::LOCR::new(
-									tonytools_hash_list
-										.to_owned(),
-									game.version().into(),
-									langmap.1.to_owned(),
-									langmap.0
-								)
-								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-								locr.convert(
-									&res_data,
-									to_string(
-										&RpkgResourceMeta::from_resource_metadata(
-											res_meta.to_owned().to_extended(&res_data, game.version())?,
-											false,
-											game.languages()
-										).context("Invalid language in reference")?
-									)?
-								)
-								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-							} {
-								break x;
-							} else {
-								iteration += 1;
-
-								if get_language_map(game.version(), iteration).is_none() {
-									bail!("No more alternate language maps available");
-								}
-							}
-						}
-					};
-
-					vec![ExtractedFile {
-						suffix: ".locr.json".into(),
-						data: format_json(to_string(&locr)?)?.into()
-					}]
-				}
-
-				"RTLV" => {
-					let rtlv = hmlanguages::rtlv::RTLV::new(game.version().into(), None)
-						.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-						.convert(
-							&res_data,
-							to_string(
-								&RpkgResourceMeta::from_resource_metadata(
-									res_meta.to_extended(&res_data, game.version())?,
-									false,
-									game.languages()
-								)
-								.context("Invalid language in reference")?
-							)?
-						)
-						.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-					vec![ExtractedFile {
-						suffix: ".rtlv.json".into(),
-						data: format_json(to_string(&rtlv)?)?.into()
-					}]
-				}
-
-				_ => bail!("Not a valid HMLanguages resource type")
-			}
+			vec![ExtractedFile {
+				suffix: eco_format!(".{}.json", rt.as_ref().to_lowercase()),
+				data: format_json(json)?.into()
+			}]
 		}
 
 		ExtractKind::Obj => {
@@ -2115,11 +1715,11 @@ pub async fn handle_resource_overview_event(app: &AppHandle, id: Uuid, event: Re
 		}
 
 		ResourceOverviewEvent::Extract { kind } => {
-			if let Some(game) = app_state.game.load().as_ref()
-				&& let Some(tonytools_hash_list) = app_state.tonytools_hash_list.load().as_ref()
-			{
+			if let Some(game) = app_state.game.load().as_ref() {
+				let sweet_hash_list = app_state.sweet_hash_list.load();
+
 				let task = start_task(app, format!("Extracting {hash}"))?;
-				match extract_file(game, tonytools_hash_list, hash, kind) {
+				match extract_file(game, &sweet_hash_list, hash, kind) {
 					Ok(extracted) => {
 						finish_task(app, task)?;
 

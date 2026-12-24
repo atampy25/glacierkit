@@ -2705,6 +2705,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"jsonc-parser@npm:^3.3.1":
+  version: 3.3.1
+  resolution: "jsonc-parser@npm:3.3.1"
+  checksum: 269c3ae0a0e4f907a914bf334306c384aabb9929bd8c99f909275ebd5c2d3bc70b9bcd119ad794f339dec9f24b6a4ee9cd5a8ab2e6435e730ad4075388fc2ab6
+  languageName: node
+  linkType: hard
+
 "jstree@npm:^3.3.16":
   version: 3.3.16
   resolution: "jstree@npm:3.3.16"
@@ -3178,6 +3185,7 @@ __metadata:
     eslint-plugin-svelte: "npm:^3.17.1"
     jquery: "npm:^3.7.1"
     js-crc: "npm:^0.3.1"
+    jsonc-parser: "npm:^3.3.1"
     jstree: "npm:^3.3.16"
     lodash: "npm:^4.17.21"
     md5: "npm:^2.3.0"
