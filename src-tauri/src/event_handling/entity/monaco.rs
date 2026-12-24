@@ -371,13 +371,13 @@ pub async fn update_content(app: &AppHandle, editor_id: Uuid, entity_id: EntityI
 					}
 
 					if let Some(game) = app_state.game.load().as_ref()
-						&& let Some(tonytools_hash_list) = app_state.tonytools_hash_list.load().as_ref()
+						&& let Some(sweet_hash_list) = app_state.sweet_hash_list.load().as_ref()
 					{
 						let task = start_task(app, "Updating decorations")?;
 
 						let decorations = get_decorations(
 							&app_state.intellisense_game(game),
-							tonytools_hash_list,
+							sweet_hash_list,
 							entity.sub_entities.get(&entity_id).context("No such entity")?,
 							entity
 						)?;

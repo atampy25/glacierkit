@@ -23,6 +23,7 @@ use quickentity_rs::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
+use tonytools::sweet::hashlist::SweetHashList;
 use tryvial::try_fn;
 use uuid::Uuid;
 
@@ -160,7 +161,7 @@ impl AppSettings {
 pub struct AppState {
 	pub game_installs: Vec<GameInstall>,
 	pub project: ArcSwapOption<Project>,
-	pub tonytools_hash_list: ArcSwapOption<tonytools::hashlist::HashList>,
+	pub sweet_hash_list: ArcSwapOption<SweetHashList>,
 	pub fs_watcher: ArcSwapOption<notify_debouncer_full::Debouncer<RecommendedWatcher, FileIdMap>>,
 	pub editor_states: Arc<ShardMap<Uuid, EditorState>>,
 

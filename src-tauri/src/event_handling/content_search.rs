@@ -1,20 +1,19 @@
 use std::{io::Write, ops::Deref};
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result};
 use dashmap::DashMap;
 use fn_error_context::context;
 use glacier_commons::{
 	game::GlacierGame,
 	metadata::{ResourceMetadata, ResourceType, RuntimeID},
-	resource_type,
-	rpkg_tool::RpkgResourceMeta
+	resource_type
 };
 use itertools::Itertools;
 use quickentity_rs::entity::Entity;
 use rayon::iter::{IndexedParallelIterator, IntoParallelIterator, ParallelBridge, ParallelIterator};
-use serde_json::{to_string, to_writer};
+use serde_json::to_writer;
 use tauri::{AppHandle, Manager};
-use tonytools::{hmlanguages, locr::LocrJson};
+use tonytools::sweet;
 use tryvial::try_fn;
 use uuid::Uuid;
 
@@ -23,7 +22,6 @@ use crate::{
 	bin1::deserialize_generic_writer,
 	finish_task,
 	game::GameFiles,
-	languages::get_language_map,
 	model::{AppState, EditorData, EditorState, EditorType, Request, SearchQuery, TabRequest, TabRequestData},
 	send_notification, send_request, start_progress, start_task, task_progress
 };
@@ -82,93 +80,7 @@ pub async fn start_content_search(
 
 				let total_resources = resources.len();
 
-				let mut locr = vec![];
-				if filetypes.contains(&resource_type!("LOCR")) || filetypes.contains(&resource_type!("LINE")) {
-					let mut iteration = 0;
-					while let Some((symmetric, lang_map)) = get_language_map(game.version(), iteration) {
-						locr.push(
-							hmlanguages::locr::LOCR::new(
-								app_state
-									.tonytools_hash_list
-									.load()
-									.as_ref()
-									.context("No hash list available")?
-									.deref()
-									.to_owned(),
-								game.version().into(),
-								lang_map,
-								symmetric
-							)
-							.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-						);
-
-						iteration += 1;
-					}
-				}
-
-				let mut dlge = vec![];
-				if filetypes.contains(&resource_type!("DLGE")) {
-					let mut iteration = 0;
-					while let Some((_, lang_map)) = get_language_map(game.version(), iteration) {
-						dlge.push(
-							hmlanguages::dlge::DLGE::new(
-								app_state
-									.tonytools_hash_list
-									.load()
-									.as_ref()
-									.context("No hash list available")?
-									.deref()
-									.to_owned(),
-								game.version().into(),
-								lang_map,
-								None,
-								false
-							)
-							.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-						);
-
-						iteration += 1;
-					}
-				}
-
-				let ditl = hmlanguages::ditl::DITL::new(
-					app_state
-						.tonytools_hash_list
-						.load()
-						.as_ref()
-						.context("No hash list available")?
-						.deref()
-						.to_owned()
-				)
-				.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-				let mut clng = vec![];
-				if filetypes.contains(&resource_type!("CLNG")) {
-					let mut iteration = 0;
-					while let Some((_, lang_map)) = get_language_map(game.version(), iteration) {
-						clng.push(
-							hmlanguages::clng::CLNG::new(game.version().into(), lang_map)
-								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-						);
-
-						iteration += 1;
-					}
-				}
-
-				let mut rtlv = vec![];
-				if filetypes.contains(&resource_type!("RTLV")) {
-					let mut iteration = 0;
-					while let Some((_, lang_map)) = get_language_map(game.version(), iteration) {
-						rtlv.push(
-							hmlanguages::rtlv::RTLV::new(game.version().into(), lang_map)
-								.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-						);
-
-						iteration += 1;
-					}
-				}
-
-				let cached_locrs: DashMap<RuntimeID, LocrJson> = DashMap::default();
+				let cached_locrs: DashMap<RuntimeID, sweet::locr::LocalizedTextResource> = DashMap::default();
 
 				let search_rest = filetypes.contains(&resource_type!("REST"));
 
@@ -254,40 +166,44 @@ pub async fn start_content_search(
 
 								"CLNG" => {
 									let (res_meta, res_data) = (
-										RpkgResourceMeta::try_from(resource_info).ok()?,
+										ResourceMetadata::from_rpkg_rs(resource_info, game.languages()).ok()?,
 										partition.read_resource(resource_id).ok()?
 									);
 
-									let clng = clng
-										.iter()
-										.find_map(|clng| clng.convert(&res_data, to_string(&res_meta).ok()?).ok())?;
+									let converted: sweet::clng::CascadingLanguageDependencies = game
+										.sweet_context(app_state.sweet_hash_list.load().as_ref()?.deref())
+										.convert(&res_data, &res_meta)
+										.ok()?;
 
-									let _ = to_writer(&mut matcher, &clng);
+									let _ = to_writer(&mut matcher, &converted);
 								}
 
 								"DITL" => {
 									let (res_meta, res_data) = (
-										RpkgResourceMeta::try_from(resource_info).ok()?,
+										ResourceMetadata::from_rpkg_rs(resource_info, game.languages()).ok()?,
 										partition.read_resource(resource_id).ok()?
 									);
 
-									let _ = to_writer(
-										&mut matcher,
-										&ditl.convert(&res_data, to_string(&res_meta).ok()?).ok()?
-									);
+									let converted: sweet::ditl::DialogSoundTemplateList = game
+										.sweet_context(app_state.sweet_hash_list.load().as_ref()?.deref())
+										.convert(&res_data, &res_meta)
+										.ok()?;
+
+									let _ = to_writer(&mut matcher, &converted);
 								}
 
 								"DLGE" => {
 									let (res_meta, res_data) = (
-										RpkgResourceMeta::try_from(resource_info).ok()?,
+										ResourceMetadata::from_rpkg_rs(resource_info, game.languages()).ok()?,
 										partition.read_resource(resource_id).ok()?
 									);
 
-									let dlge = dlge
-										.iter()
-										.find_map(|dlge| dlge.convert(&res_data, to_string(&res_meta).ok()?).ok())?;
+									let converted: sweet::dlge::SweetDialogEvent = game
+										.sweet_context(app_state.sweet_hash_list.load().as_ref()?.deref())
+										.convert(&res_data, &res_meta)
+										.ok()?;
 
-									let _ = to_writer(&mut matcher, &dlge);
+									let _ = to_writer(&mut matcher, &converted);
 								}
 
 								"LOCR" => {
@@ -295,18 +211,23 @@ pub async fn start_content_search(
 										.entry(resource_id.try_into().ok()?)
 										.or_try_insert_with(|| {
 											let (res_meta, res_data) = (
-												RpkgResourceMeta::try_from(resource_info)?,
+												ResourceMetadata::from_rpkg_rs(resource_info, game.languages())?,
 												partition.read_resource(resource_id)?
 											);
 
-											let locr = locr
-												.iter()
-												.find_map(|locr| {
-													locr.convert(&res_data, to_string(&res_meta).ok()?).ok()
-												})
-												.context("Failed to convert LOCR resource")?;
+											let converted: sweet::locr::LocalizedTextResource = game
+												.sweet_context(
+													app_state
+														.sweet_hash_list
+														.load()
+														.as_ref()
+														.context("No TonyTools hash list available")?
+														.deref()
+												)
+												.convert(&res_data, &res_meta)
+												.context("Couldn't convert LOCR")?;
 
-											anyhow::Ok(locr)
+											anyhow::Ok(converted)
 										})
 										.ok()?
 										.downgrade();
@@ -316,15 +237,16 @@ pub async fn start_content_search(
 
 								"RTLV" => {
 									let (res_meta, res_data) = (
-										RpkgResourceMeta::try_from(resource_info).ok()?,
+										ResourceMetadata::from_rpkg_rs(resource_info, game.languages()).ok()?,
 										partition.read_resource(resource_id).ok()?
 									);
 
-									let rtlv = rtlv
-										.iter()
-										.find_map(|rtlv| rtlv.convert(&res_data, to_string(&res_meta).ok()?).ok())?;
+									let converted: sweet::rtlv::RuntimeLocalizedVideo = game
+										.sweet_context(app_state.sweet_hash_list.load().as_ref()?.deref())
+										.convert(&res_data, &res_meta)
+										.ok()?;
 
-									let _ = to_writer(&mut matcher, &rtlv);
+									let _ = to_writer(&mut matcher, &converted);
 								}
 
 								"LINE" => {
@@ -338,62 +260,38 @@ pub async fn start_content_search(
 									let locr = cached_locrs
 										.entry(locr_id)
 										.or_try_insert_with(|| {
-											let (locr_meta, locr_data) = game.extract_latest_resource(locr_id)?;
+											let (res_meta, res_data) = game.extract_latest_resource(locr_id)?;
 
-											let locr_meta = RpkgResourceMeta::from_resource_metadata(
-												locr_meta.to_extended(&locr_data, game.version())?,
-												false,
-												game.languages()
-											)
-											.context("Invalid language in reference")?;
+											let converted: sweet::locr::LocalizedTextResource = game
+												.sweet_context(
+													app_state
+														.sweet_hash_list
+														.load()
+														.as_ref()
+														.context("No TonyTools hash list available")?
+														.deref()
+												)
+												.convert(&res_data, &res_meta)
+												.context("Couldn't convert LOCR")?;
 
-											let locr = locr
-												.iter()
-												.find_map(|locr| {
-													locr.convert(&locr_data, to_string(&locr_meta).ok()?).ok()
-												})
-												.context("Failed to convert LOCR resource")?;
-
-											anyhow::Ok(locr)
+											anyhow::Ok(converted)
 										})
 										.ok()?
 										.downgrade();
 
 									let line_id = u32::from_le_bytes(res_data[0..4].try_into().unwrap());
-
-									if let Some(line_str) = app_state
-										.tonytools_hash_list
+									let line_str = app_state
+										.sweet_hash_list
 										.load()
 										.as_ref()?
-										.lines
-										.get_by_left(&line_id)
-									{
-										let _ = matcher.write_all(line_str.as_bytes());
+										.for_game(game.version())
+										.name_or_hex(sweet::hashlist::HashKind::Line, line_id);
+
+									let _ = matcher.write_all(line_str.as_bytes());
+									let _ = matcher.write_all(b"\n");
+									for line in locr.languages.iter().filter_map(|(_, keys)| keys.get(&line_str)) {
+										let _ = matcher.write_all(line.as_bytes());
 										let _ = matcher.write_all(b"\n");
-										for line in locr.languages.iter().filter_map(|(_, keys)| {
-											if let serde_json::Value::String(val) = keys.get(line_str)? {
-												Some(val)
-											} else {
-												None
-											}
-										}) {
-											let _ = matcher.write_all(line.as_bytes());
-											let _ = matcher.write_all(b"\n");
-										}
-									} else {
-										let line_hash = format!("{:0>8X}", line_id);
-										let _ = matcher.write_all(line_hash.as_bytes());
-										let _ = matcher.write_all(b"\n");
-										for line in locr.languages.iter().filter_map(|(_, keys)| {
-											if let serde_json::Value::String(val) = keys.get(&line_hash)? {
-												Some(val)
-											} else {
-												None
-											}
-										}) {
-											let _ = matcher.write_all(line.as_bytes());
-											let _ = matcher.write_all(b"\n");
-										}
 									}
 								}
 

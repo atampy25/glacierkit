@@ -451,7 +451,7 @@ pub async fn select(app: &AppHandle, editor_id: Uuid, id: EntityID) -> Result<()
 	finish_task(app, task)?;
 
 	if let Some(game) = app_state.game.load().as_ref()
-		&& let Some(tonytools_hash_list) = app_state.tonytools_hash_list.load().as_ref()
+		&& let Some(sweet_hash_list) = app_state.sweet_hash_list.load().as_ref()
 	{
 		let game = app_state.intellisense_game(game);
 		let task = start_task(app, format!("Gathering intellisense data for {}", id))?;
@@ -494,7 +494,7 @@ pub async fn select(app: &AppHandle, editor_id: Uuid, id: EntityID) -> Result<()
 
 		let decorations = get_decorations(
 			&game,
-			tonytools_hash_list,
+			sweet_hash_list,
 			entity.sub_entities.get(&id).context("No such entity")?,
 			entity
 		)?;

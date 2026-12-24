@@ -20,6 +20,7 @@ use serde_json::{Value, from_slice, from_str, from_value, to_value};
 use tauri::{AppHandle, Manager, async_runtime};
 use tauri_plugin_aptabase::EventTracker;
 use tokio::net::TcpStream;
+use tonytools::sweet::hashlist::SweetHashList;
 use tryvial::try_fn;
 use uuid::Uuid;
 use velcro::vec;
@@ -1297,10 +1298,10 @@ pub async fn initialise_app(app: &AppHandle) -> Result<()> {
 
 			let app_state = app.state::<AppState>();
 			let current_version = app_state
-				.tonytools_hash_list
+				.sweet_hash_list
 				.load()
 				.as_ref()
-				.map(|x| x.version)
+				.and_then(|x| x.version)
 				.unwrap_or(0);
 
 			if let Ok(data) = reqwest::get(TONYTOOLS_HASH_LIST_VERSION_ENDPOINT).await
@@ -1317,12 +1318,11 @@ pub async fn initialise_app(app: &AppHandle) -> Result<()> {
 					&& let Ok(data) = reqwest::get(TONYTOOLS_HASH_LIST_ENDPOINT).await
 					&& let Ok(data) = data.bytes().await
 				{
-					let tonytools_hash_list =
-						tonytools::hashlist::HashList::load(&data).map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
+					let sweet_hash_list = SweetHashList::load(&data).map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
 
-					fs::write(app_data_dir.join("tonytools_hash_list.hmla"), data)?;
+					fs::write(app_data_dir.join("sweet_hash_list.g2sw"), data)?;
 
-					app_state.tonytools_hash_list.store(Some(tonytools_hash_list.into()));
+					app_state.sweet_hash_list.store(Some(sweet_hash_list.into()));
 				}
 			}
 

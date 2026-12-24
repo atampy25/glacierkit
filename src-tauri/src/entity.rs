@@ -1,10 +1,7 @@
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result};
 use ecow::EcoString;
 use fn_error_context::context;
-use glacier_commons::{
-	metadata::{ResourceType, RuntimeID},
-	rpkg_tool::RpkgResourceMeta
-};
+use glacier_commons::metadata::{LanguageCode, ResourceType, RuntimeID};
 use indexmap::IndexMap;
 use itertools::Itertools;
 use quickentity_rs::{
@@ -13,13 +10,12 @@ use quickentity_rs::{
 };
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use serde::{Deserialize, Serialize};
-use serde_json::to_string;
 use specta::Type;
-use tonytools::hmlanguages;
-use tryvial::{try_block, try_fn};
+use tonytools::sweet::{self, hashlist::SweetHashList};
+use tryvial::try_fn;
 use velcro::vec;
 
-use crate::{HashMap, HashSet, game::GameFiles, languages::get_language_map, model::EditorValidity};
+use crate::{HashMap, HashSet, game::GameFiles, model::EditorValidity};
 
 #[derive(Type, Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -470,7 +466,7 @@ pub fn get_ref_decoration(game: &impl GameFiles, entity: &Entity, reference: Opt
 #[context("Couldn't get decoration for LINE {}", line)]
 pub fn get_line_decoration(
 	game: &impl GameFiles,
-	tonytools_hash_list: &tonytools::hashlist::HashList,
+	sweet_hash_list: &SweetHashList,
 	line: RuntimeID
 ) -> Result<Option<String>> {
 	let (res_meta, res_data) = game.extract_latest_resource(line)?;
@@ -478,75 +474,36 @@ pub fn get_line_decoration(
 	let (locr_meta, locr_data) =
 		game.extract_latest_resource(res_meta.references.first().context("No LOCR dependency on LINE")?.id)?;
 
-	let locr = {
-		let mut iteration = 0;
-
-		loop {
-			if let Ok::<_, anyhow::Error>(x) = try_block! {
-				let langmap =
-					get_language_map(game.version(), iteration).context("No more alternate language maps available")?;
-
-				let locr = hmlanguages::locr::LOCR::new(
-					tonytools_hash_list.to_owned(),
-					game.version().into(),
-					langmap.1.to_owned(),
-					langmap.0
-				)
-				.map_err(|x| anyhow!("TonyTools error: {x:?}"))?;
-
-				locr.convert(
-					&locr_data,
-					to_string(&RpkgResourceMeta::from_resource_metadata(
-						locr_meta.to_owned().to_extended(&locr_data, game.version())?,
-						false,
-						game.languages()
-					).context("Invalid language in reference")?)?
-				)
-				.map_err(|x| anyhow!("TonyTools error: {x:?}"))?
-			} {
-				break x;
-			} else {
-				iteration += 1;
-
-				if get_language_map(game.version(), iteration).is_none() {
-					bail!("No more alternate language maps available");
-				}
-			}
-		}
-	};
+	let locr: sweet::locr::LocalizedTextResource = game
+		.sweet_context(sweet_hash_list)
+		.convert(&locr_data, &locr_meta)
+		.context("Couldn't convert LOCR")?;
 
 	let res_data: [u8; 5] = res_data.try_into().ok().context("Couldn't read LINE data as u32")?;
 
 	let line_id = u32::from_le_bytes(res_data[0..4].try_into().unwrap());
 
-	let line_hash = format!("{:0>8X}", line_id);
+	let line_str = sweet_hash_list
+		.for_game(game.version())
+		.name_or_hex(sweet::hashlist::HashKind::Line, line_id);
 
-	let line_str = tonytools_hash_list.lines.get_by_left(&line_id).cloned();
-
-	if let Some(line_str) = line_str {
-		locr.languages
-			.get("en")
-			.context("No en key in LOCR")?
-			.get(&line_str)
-			.or_else(|| locr.languages.get("xx").and_then(|x| x.get(&line_str)))
-			.and_then(|x| x.as_str())
-			.map(|x| x.to_owned())
-	} else {
-		locr.languages
-			.get("en")
-			.context("No en key in LOCR")?
-			.get(&line_hash)
-			.or_else(|| locr.languages.get("xx").and_then(|x| x.get(&line_hash)))
-			.and_then(|x| x.as_str())
-			.map(|x| x.to_owned())
-	}
+	locr.languages
+		.get(&"en".parse::<LanguageCode>()?)
+		.context("No en key in LOCR")?
+		.get(&line_str)
+		.or_else(|| {
+			locr.languages
+				.get(&"xx".parse::<LanguageCode>().unwrap())
+				.and_then(|x| x.get(&line_str))
+		})
+		.map(|x| x.to_owned())
 }
 
 #[try_fn]
 #[context("Couldn't get decorations for sub-entity {}", sub_entity.name)]
 pub fn get_decorations(
 	game: &impl GameFiles,
-	tonytools_hash_list: &tonytools::hashlist::HashList,
+	sweet_hash_list: &SweetHashList,
 	sub_entity: &SubEntity,
 	entity: &Entity
 ) -> Result<Vec<(String, String)>> {
@@ -582,7 +539,7 @@ pub fn get_decorations(
 			Variant::Resource(_, Some(reference)) => {
 				let res = reference.id;
 				if game.resource_type(res).is_some_and(|x| x == "LINE") {
-					if let Ok(Some(decoration)) = get_line_decoration(game, tonytools_hash_list, res) {
+					if let Ok(Some(decoration)) = get_line_decoration(game, sweet_hash_list, res) {
 						decorations.push((res.to_string(), decoration));
 					}
 				} else if res.get_path().is_none()
@@ -599,7 +556,7 @@ pub fn get_decorations(
 			}) => {
 				let res = resource.id;
 				if game.resource_type(res).is_some_and(|x| x == "LINE") {
-					if let Ok(Some(decoration)) = get_line_decoration(game, tonytools_hash_list, res) {
+					if let Ok(Some(decoration)) = get_line_decoration(game, sweet_hash_list, res) {
 						decorations.push((res.to_string(), decoration));
 					}
 				} else if res.get_path().is_none()
@@ -643,7 +600,7 @@ pub fn get_decorations(
 				Variant::Resource(_, Some(reference)) => {
 					let res = reference.id;
 					if game.resource_type(res).is_some_and(|x| x == "LINE") {
-						if let Ok(Some(decoration)) = get_line_decoration(game, tonytools_hash_list, res) {
+						if let Ok(Some(decoration)) = get_line_decoration(game, sweet_hash_list, res) {
 							decorations.push((res.to_string(), decoration));
 						}
 					} else if res.get_path().is_none()
@@ -660,7 +617,7 @@ pub fn get_decorations(
 				}) => {
 					let res = resource.id;
 					if game.resource_type(res).is_some_and(|x| x == "LINE") {
-						if let Ok(Some(decoration)) = get_line_decoration(game, tonytools_hash_list, res) {
+						if let Ok(Some(decoration)) = get_line_decoration(game, sweet_hash_list, res) {
 							decorations.push((res.to_string(), decoration));
 						}
 					} else if res.get_path().is_none()

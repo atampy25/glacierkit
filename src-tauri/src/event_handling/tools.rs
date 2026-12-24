@@ -1307,12 +1307,12 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 
 			GameBrowserEvent::Extract { resource, kind } => {
 				if let Some(game) = app_state.game.load().as_ref()
-					&& let Some(tonytools_hash_list) = app_state.tonytools_hash_list.load().as_ref()
+					&& let Some(sweet_hash_list) = app_state.sweet_hash_list.load().as_ref()
 				{
 					let hash = resource.0;
 
 					let task = start_task(app, format!("Extracting {hash}"))?;
-					match extract_file(game, tonytools_hash_list, hash, kind) {
+					match extract_file(game, sweet_hash_list, hash, kind) {
 						Ok(extracted) => {
 							finish_task(app, task)?;
 
@@ -1371,7 +1371,7 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 				use_paths
 			} => {
 				if let Some(game) = app_state.game.load().as_ref()
-					&& let Some(tonytools_hash_list) = app_state.tonytools_hash_list.load().as_ref()
+					&& let Some(sweet_hash_list) = app_state.sweet_hash_list.load().as_ref()
 				{
 					let mut dialog = app.dialog().file().set_title("Extract to folder");
 
@@ -1425,7 +1425,7 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 									.filter_map(|(ty, kind)| (*ty == resource_type).then_some(kind))
 									.cloned()
 								{
-									let Ok(extracted) = extract_file(game, tonytools_hash_list, id, kind) else {
+									let Ok(extracted) = extract_file(game, sweet_hash_list, id, kind) else {
 										return Ok(());
 									};
 

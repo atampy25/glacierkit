@@ -26,6 +26,7 @@ use simple_mod_framework_core::{
 };
 use specta::Type;
 use tauri::{AppHandle, Manager};
+use tonytools::sweet::hashlist::SweetHashList;
 use tryvial::try_fn;
 
 use crate::{
@@ -393,7 +394,7 @@ impl Project {
 	pub async fn deploy(
 		&self,
 		app: &AppHandle,
-		localisation_hash_list: Arc<tonytools::hashlist::HashList>,
+		sweet_hash_list: Arc<SweetHashList>,
 		game: Arc<GameContext>
 	) -> Result<(), eyre::Report> {
 		use eyre::WrapErr;
@@ -470,7 +471,7 @@ impl Project {
 
 		let mut state = State {
 			deployment: DeployContext::new(&config, &game)?,
-			localisation_hash_list,
+			sweet_hash_list,
 			game: game.clone(),
 			config,
 			world: world.clone()
@@ -647,7 +648,7 @@ impl Project {
 	pub fn background_deploy(self: &Arc<Self>, app: &AppHandle) {
 		if app.state::<AppSettings>().settings().smf_integration && self.path.join("manifest.json").exists() {
 			let app_state = app.state::<crate::model::AppState>();
-			if let Some(localisation_hash_list) = app_state.tonytools_hash_list.load_full()
+			if let Some(sweet_hash_list) = app_state.sweet_hash_list.load_full()
 				&& let Some(game) = app_state.game.load().as_deref()
 			{
 				tauri::async_runtime::spawn({
@@ -656,7 +657,7 @@ impl Project {
 					let game = game.smf_context();
 					async move {
 						let task = start_task(&app, "Deploying mod").unwrap();
-						let deploy_error = project.deploy(&app, localisation_hash_list, game).await.err();
+						let deploy_error = project.deploy(&app, sweet_hash_list, game).await.err();
 
 						let mut diagnostics = project.collected_file_diagnostics();
 						if let Some(e) = &deploy_error {

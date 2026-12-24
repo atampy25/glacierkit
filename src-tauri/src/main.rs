@@ -14,7 +14,6 @@ pub mod game;
 pub mod general;
 pub mod geometry;
 pub mod intellisense;
-pub mod languages;
 pub mod model;
 pub mod ores_repo;
 pub mod project;
@@ -46,6 +45,7 @@ use serde_json::{Value, json, to_value};
 use tauri::{AppHandle, Emitter, Manager, async_runtime};
 use tauri_plugin_aptabase::{EventTracker, InitOptions};
 use tauri_plugin_dialog::DialogExt;
+use tonytools::sweet::hashlist::SweetHashList;
 use tryvial::try_fn;
 use uuid::Uuid;
 use velcro::vec;
@@ -84,10 +84,10 @@ pub type ShardMap<K, V, S = rapidhash::fast::RandomState> = whirlwind::ShardMap<
 pub type ShardSet<K, S = rapidhash::fast::RandomState> = whirlwind::ShardSet<K, S>;
 
 pub const TONYTOOLS_HASH_LIST_VERSION_ENDPOINT: &str =
-	"https://github.com/glacier-modding/Hitman-l10n-Hashes/releases/latest/download/version.json";
+	"https://github.com/glacier-modding/Game-l10n-Hashes/releases/latest/download/version.json";
 
 pub const TONYTOOLS_HASH_LIST_ENDPOINT: &str =
-	"https://github.com/glacier-modding/Hitman-l10n-Hashes/releases/latest/download/hash_list.hmla";
+	"https://github.com/glacier-modding/Game-l10n-Hashes/releases/latest/download/hash_list.g2sw";
 
 thread_local!(static IS_MAIN_THREAD: Cell<bool> = const { Cell::new(false) });
 thread_local!(static LOG_DIR: Cell<PathBuf> = Cell::new(Default::default()));
@@ -364,14 +364,19 @@ async fn main() {
 
 			app.manage(AppSettings::load(&app_data_path).expect("Couldn't load app settings"));
 
+			if app_data_path.join("tonytools_hash_list.hmla").exists() {
+				fs::remove_file(app_data_path.join("tonytools_hash_list.hmla"))
+					.expect("Couldn't remove old tonytools hash list");
+			}
+
 			info!("Loading state");
 
 			app.manage(AppState {
 				game_installs,
 				project: None.into(),
-				tonytools_hash_list: fs::read(app_data_path.join("tonytools_hash_list.hmla"))
+				sweet_hash_list: fs::read(app_data_path.join("sweet_hash_list.g2sw"))
 					.ok()
-					.and_then(|x| tonytools::hashlist::HashList::load(&x).ok().map(|x| x.into()))
+					.and_then(|x| SweetHashList::load(&x).ok().map(|x| x.into()))
 					.into(),
 				fs_watcher: None.into(),
 				editor_states: Arc::new(ShardMap::with_hasher(Default::default())),
@@ -638,8 +643,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 
 				app_state.fs_watcher.store(Some({
 					let mut watcher = notify_debouncer_full::new_debouncer_opt(
-						Duration::from_secs(2),
-						None,
+						notify_debouncer_full::Config::default().with_timeout(Duration::from_secs(2)),
 						move |evts: notify_debouncer_full::DebounceEventResult| {
 							let res: Result<()> = try {
 								if let Ok(evts) = evts {
@@ -921,8 +925,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 								.expect("Couldn't send error report to frontend");
 							}
 						},
-						FileIdMap::new(),
-						notify::Config::default()
+						FileIdMap::new()
 					)?;
 
 					watcher.watch(path, RecursiveMode::Recursive)?;
