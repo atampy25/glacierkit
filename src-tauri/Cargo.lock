@@ -511,7 +511,7 @@ dependencies = ["portable-atomic", "portable-atomic-util"]
 [[package]]
 name = "auto_context"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/quickentity-rs?branch=v3.2#e75338850a95d6d3207488d42dbc89288fb13d04"
+source = "git+https://github.com/atampy25/quickentity-rs#98dc41e51ae64b504ed335a8a00e5f4899517823"
 
 [[package]]
 name = "autocfg"
@@ -8212,7 +8212,7 @@ dependencies = ["equivalent", "hashbrown 0.16.1"]
 [[package]]
 name = "quickentity-rs"
 version = "1.0.0"
-source = "git+https://github.com/atampy25/quickentity-rs?branch=v3.2#e75338850a95d6d3207488d42dbc89288fb13d04"
+source = "git+https://github.com/atampy25/quickentity-rs#98dc41e51ae64b504ed335a8a00e5f4899517823"
 dependencies = [
 	"anyhow",
 	"auto_context",
@@ -9485,8 +9485,8 @@ dependencies = ["bstr", "unicode-segmentation"]
 
 [[package]]
 name = "simple-mod-framework"
-version = "3.0.0-rc.32"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#7f2d80a6e0bad7b108dafdc4990adc4f9b653fa6"
+version = "3.0.0"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#1cfe35510eae95a66926ce3742aecb5b3a3da9e3"
 dependencies = [
 	"aho-corasick",
 	"anyhow",
@@ -9572,7 +9572,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-core"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#7f2d80a6e0bad7b108dafdc4990adc4f9b653fa6"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#1cfe35510eae95a66926ce3742aecb5b3a3da9e3"
 dependencies = [
 	"arc-trait",
 	"better-rune-derive",
@@ -9617,7 +9617,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-types"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#7f2d80a6e0bad7b108dafdc4990adc4f9b653fa6"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#1cfe35510eae95a66926ce3742aecb5b3a3da9e3"
 dependencies = [
 	"better-rune-derive",
 	"color-eyre",
@@ -12599,9 +12599,9 @@ dependencies = ["proc-macro2", "quote", "syn 3.0.10"]
 
 [[package]]
 name = "zip"
-version = "9.10.0"
+version = "9.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9fffaf455379727f22cc7e9c3cbb53957829e61d7d92d8462d626e7f9114d304"
+checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
 dependencies = ["constant_time_eq", "crc32fast", "getrandom 0.4.4", "indexmap 2.15.0", "libc", "memchr", "nix 0.32.0", "typed-path", "windows-sys 0.101.0", "zeroize"]
 
 [[package]]

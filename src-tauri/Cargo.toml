@@ -188,7 +188,6 @@ features = ["macos_fsevent"]
 
 [dependencies.quickentity-rs]
 git = "https://github.com/atampy25/quickentity-rs"
-branch = "v3.2"
 features = ["schemars", "all-games"]
 
 [dependencies.glacier-texture]

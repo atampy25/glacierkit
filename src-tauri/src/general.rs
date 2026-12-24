@@ -27,6 +27,7 @@ use velcro::vec;
 
 use crate::{
 	HashMap, Notification, NotificationKind, TONYTOOLS_HASH_LIST_ENDPOINT, TONYTOOLS_HASH_LIST_VERSION_ENDPOINT,
+	biome::format_json,
 	event_handling::resource_overview::{get_extract_kinds, initialise_resource_overview},
 	finish_task,
 	game::{DynGameFiles, GameFiles, VanillaGame, custom_game_install},
