@@ -148,13 +148,13 @@
 		<TextInput value={rootEntity} placeholder="The root sub-entity of this entity" labelText="Root entity" on:change={rootEntityInput} class="code-font" />
 
 		<Dropdown
-			titleText="Entity type"
+			labelText="Entity type"
 			selectedId={subType}
 			items={[
 				{ id: "template", text: "Template" },
 				{ id: "brick", text: "Brick" },
 				{ id: "scene", text: "Scene" }
-			]}
+			] as const}
 			on:select={async ({ detail }) => {
 				await event({
 					type: "editor",
