@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use ecow::EcoString;
 use fn_error_context::context;
-use glacier_commons::metadata::{ResourceType, RuntimeID};
+use glacier_commons::metadata::{LanguageCode, ResourceType, RuntimeID};
 use indexmap::IndexMap;
 use itertools::Itertools;
 use quickentity_rs::{
@@ -18,12 +18,7 @@ use tonytools::sweet::{
 use tryvial::try_fn;
 use velcro::vec;
 
-use crate::{
-	HashMap, HashSet,
-	game::GameFiles,
-	languages::{convert_resource, lang},
-	model::EditorValidity
-};
+use crate::{HashMap, HashSet, game::GameFiles, languages::convert_resource, model::EditorValidity};
 
 #[derive(Type, Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -493,10 +488,14 @@ pub fn get_line_decoration(
 		.name_or_hex(HashKind::Line, line_id);
 
 	locr.languages
-		.get(&lang("en"))
+		.get(&"en".parse::<LanguageCode>()?)
 		.context("No en key in LOCR")?
 		.get(&key)
-		.or_else(|| locr.languages.get(&lang("xx")).and_then(|x| x.get(&key)))
+		.or_else(|| {
+			locr.languages
+				.get(&"xx".parse::<LanguageCode>().unwrap())
+				.and_then(|x| x.get(&key))
+		})
 		.cloned()
 }
 

@@ -1,12 +1,8 @@
 use anyhow::{Result, anyhow};
-use glacier_commons::metadata::{LanguageCode, ResourceMetadata};
+use glacier_commons::metadata::ResourceMetadata;
 use tonytools::sweet::{SweetResource, hashlist::SweetHashList, report};
 
 use crate::game::GameFiles;
-
-pub fn lang(code: &str) -> LanguageCode {
-	LanguageCode::try_from(code).expect("invalid language code")
-}
 
 pub fn convert_resource<T: SweetResource>(
 	game: &impl GameFiles,
