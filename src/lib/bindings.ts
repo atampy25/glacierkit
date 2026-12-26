@@ -1108,9 +1108,10 @@ export type FileBrowserRequest =
 			}
 	  }
 	| {
-			type: "setGithubLoggedIn"
+			type: "setModsInfo"
 			data: {
-				loggedIn: boolean
+				githubLoggedIn: boolean
+				mods: [string, string, string][]
 			}
 	  }
 

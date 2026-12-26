@@ -1348,13 +1348,6 @@ pub async fn initialise_app(app: &AppHandle) -> Result<()> {
 	load_game_files(app).await?;
 	res.await??;
 
-	send_request(
-		app,
-		Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetGithubLoggedIn {
-			logged_in: app_settings.settings().github.token.is_some()
-		}))
-	)?;
-
 	let selected_install_info = app_state
 		.game
 		.load()
@@ -1441,6 +1434,47 @@ pub async fn load_game_files(app: &AppHandle) -> Result<()> {
 		app,
 		Request::Tool(ToolRequest::ContentSearch(ContentSearchRequest::SetEnabled {
 			enabled: app_state.game.load().is_some()
+		}))
+	)?;
+
+	send_request(
+		app,
+		Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetModsInfo {
+			github_logged_in: app_settings.settings().github.token.is_some(),
+			mods: if let Some(game) = app_state.game.load().as_ref()
+				&& let Some(smf_path) = crate::git::get_smf_path(game.install())?
+			{
+				fs::read_dir(smf_path.join("Mods"))?
+					.into_iter()
+					.filter_map(|x| x.ok())
+					.filter(|x| x.file_type().is_ok_and(|x| x.is_dir()))
+					.map(|x| {
+						Ok((
+							EcoString::from(x.file_name().to_string_lossy())
+								.try_into()
+								.map_err(|e: &str| anyhow!(e))?,
+							serde_json::from_slice::<simple_mod_framework_types::Manifest>(&fs::read(
+								x.path().join("manifest.json")
+							)?)?
+							.name
+							.loc("en")
+							.to_string(),
+							x.path().to_owned()
+						))
+					})
+					.collect::<Result<Vec<_>>>()?
+					.into_iter()
+					.sorted_by_key(|(_, _, path)| {
+						path.metadata()
+							.and_then(|x| x.modified())
+							.unwrap_or(std::time::SystemTime::UNIX_EPOCH)
+					})
+					.rev()
+					.take(5)
+					.collect()
+			} else {
+				vec![]
+			}
 		}))
 	)?;
 

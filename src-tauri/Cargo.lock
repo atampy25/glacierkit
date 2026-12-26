@@ -186,7 +186,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "app"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
 	"Inflector",
 	"aho-corasick",
@@ -5687,19 +5687,19 @@ dependencies = ["binrw 0.15.2", "byteorder", "crc32fast", "extended-tea", "nalge
 [[package]]
 name = "glacier-bin1"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#fa87c215c52a42df128153eac6058a0fe76b3ea1"
+source = "git+https://github.com/atampy25/glacier-bin1#a50bcd25f316a9143a295208a3b4db7919856017"
 dependencies = ["ecow", "facet", "glacier-bin1-core", "glacier-bin1-fl", "glacier-bin1-h1", "glacier-bin1-h2", "glacier-bin1-h3", "serde_json", "thiserror 2.0.24", "tracing"]
 
 [[package]]
 name = "glacier-bin1-codegen"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#fa87c215c52a42df128153eac6058a0fe76b3ea1"
+source = "git+https://github.com/atampy25/glacier-bin1#a50bcd25f316a9143a295208a3b4db7919856017"
 dependencies = ["Inflector", "codegen", "lazy-regex", "rayon", "serde", "serde_json"]
 
 [[package]]
 name = "glacier-bin1-core"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#fa87c215c52a42df128153eac6058a0fe76b3ea1"
+source = "git+https://github.com/atampy25/glacier-bin1#a50bcd25f316a9143a295208a3b4db7919856017"
 dependencies = [
 	"anyhow",
 	"bstringify",
@@ -5725,13 +5725,13 @@ dependencies = [
 [[package]]
 name = "glacier-bin1-derive"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#fa87c215c52a42df128153eac6058a0fe76b3ea1"
+source = "git+https://github.com/atampy25/glacier-bin1#a50bcd25f316a9143a295208a3b4db7919856017"
 dependencies = ["darling", "quote", "syn 3.0.10"]
 
 [[package]]
 name = "glacier-bin1-fl"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#fa87c215c52a42df128153eac6058a0fe76b3ea1"
+source = "git+https://github.com/atampy25/glacier-bin1#a50bcd25f316a9143a295208a3b4db7919856017"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -5758,7 +5758,7 @@ dependencies = [
 [[package]]
 name = "glacier-bin1-h1"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#fa87c215c52a42df128153eac6058a0fe76b3ea1"
+source = "git+https://github.com/atampy25/glacier-bin1#a50bcd25f316a9143a295208a3b4db7919856017"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -5785,7 +5785,7 @@ dependencies = [
 [[package]]
 name = "glacier-bin1-h2"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#fa87c215c52a42df128153eac6058a0fe76b3ea1"
+source = "git+https://github.com/atampy25/glacier-bin1#a50bcd25f316a9143a295208a3b4db7919856017"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -5812,7 +5812,7 @@ dependencies = [
 [[package]]
 name = "glacier-bin1-h3"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-bin1#fa87c215c52a42df128153eac6058a0fe76b3ea1"
+source = "git+https://github.com/atampy25/glacier-bin1#a50bcd25f316a9143a295208a3b4db7919856017"
 dependencies = [
 	"anyhow",
 	"codegen",
@@ -5839,7 +5839,7 @@ dependencies = [
 [[package]]
 name = "glacier-commons"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-commons#bbb83d717270eb6678ecc93ff8338c8d97be2145"
+source = "git+https://github.com/atampy25/glacier-commons#5f055be23fff05edd6f6f6eb0092ed3715111884"
 dependencies = [
 	"arc-swap",
 	"better-rune-derive",
@@ -5875,7 +5875,7 @@ dependencies = [
 [[package]]
 name = "glacier-formats"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-formats#a59df0621b02fcc807a9fccd636a2eaabea035fb"
+source = "git+https://github.com/atampy25/glacier-formats#4fb0cf521407bbba7cbbb4b8bd256c9e13401c0e"
 dependencies = [
 	"better-rune-derive",
 	"discrim",
@@ -6932,9 +6932,9 @@ dependencies = ["compare"]
 
 [[package]]
 name = "inventory"
-version = "0.3.27"
+version = "0.3.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5e1441be27a32db5bbd5cc938e6f105fb6b3b89a00b89640c85faed43d1287fe"
+checksum = "64ad5fe91052651781b7204eb3fcdd0fe98b3b4142309d1490e84ca7876b9387"
 dependencies = ["rustversion"]
 
 [[package]]
@@ -10672,8 +10672,8 @@ dependencies = ["bstr", "unicode-segmentation"]
 
 [[package]]
 name = "simple-mod-framework"
-version = "3.0.5"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#8d5e58f3f4d0fa805a037d84cf9e94340ce9faea"
+version = "3.0.7"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#dab7f6c8bcf2ab22c61b67e5f1d7ae0185943a40"
 dependencies = [
 	"aho-corasick",
 	"anyhow",
@@ -10759,7 +10759,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-core"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#8d5e58f3f4d0fa805a037d84cf9e94340ce9faea"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#dab7f6c8bcf2ab22c61b67e5f1d7ae0185943a40"
 dependencies = [
 	"arc-trait",
 	"better-rune-derive",
@@ -10804,7 +10804,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-types"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#8d5e58f3f4d0fa805a037d84cf9e94340ce9faea"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#dab7f6c8bcf2ab22c61b67e5f1d7ae0185943a40"
 dependencies = [
 	"better-rune-derive",
 	"color-eyre",

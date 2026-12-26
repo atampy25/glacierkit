@@ -6,13 +6,16 @@ use std::{
 };
 
 use anyhow::{Context, Result, anyhow};
+use ecow::EcoString;
 use fn_error_context::context;
 use gix::bstr::ByteSlice;
+use itertools::Itertools;
 use tauri::{AppHandle, Manager};
 use tryvial::try_fn;
 
 use crate::{
 	Notification, NotificationKind, finish_task,
+	game::GameFiles,
 	model::{
 		AppSettings, AppState, FileBrowserRequest, GitEvent, GitFileStatus, GitHistoryEntry, GitHubSettings,
 		GitInformation, GitRequest, Request, ToolRequest
@@ -34,8 +37,42 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 		GitEvent::SetGitHubToken { token } => {
 			send_request(
 				app,
-				Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetGithubLoggedIn {
-					logged_in: token.is_some()
+				Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetModsInfo {
+					github_logged_in: token.is_some(),
+					mods: if let Some(game) = app_state.game.load().as_ref()
+						&& let Some(smf_path) = crate::git::get_smf_path(game.install())?
+					{
+						fs::read_dir(smf_path.join("Mods"))?
+							.into_iter()
+							.filter_map(|x| x.ok())
+							.filter(|x| x.file_type().is_ok_and(|x| x.is_dir()))
+							.map(|x| {
+								Ok((
+									EcoString::from(x.file_name().to_string_lossy())
+										.try_into()
+										.map_err(|e: &str| anyhow!(e))?,
+									serde_json::from_slice::<simple_mod_framework_types::Manifest>(&fs::read(
+										x.path().join("manifest.json")
+									)?)?
+									.name
+									.loc("en")
+									.to_string(),
+									x.path().to_owned()
+								))
+							})
+							.collect::<Result<Vec<_>>>()?
+							.into_iter()
+							.sorted_by_key(|(_, _, path)| {
+								path.metadata()
+									.and_then(|x| x.modified())
+									.unwrap_or(SystemTime::UNIX_EPOCH)
+							})
+							.rev()
+							.take(5)
+							.collect()
+					} else {
+						vec![]
+					}
 				}))
 			)?;
 

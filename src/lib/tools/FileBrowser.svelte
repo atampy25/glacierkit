@@ -4,7 +4,7 @@
 	import { onMount } from "svelte"
 	import { join, sep as getSep } from "@tauri-apps/api/path"
 	import type { FileAction, FileBrowserRequest, FileDiagnostic } from "$lib/bindings"
-	import { Button, Modal, Search, TextInput } from "carbon-components-svelte"
+	import { Button, ClickableTile, Modal, Search, TextInput } from "carbon-components-svelte"
 	import { event, showInFolder } from "$lib/utils"
 	import { open } from "@tauri-apps/plugin-dialog"
 	import { FolderAdd, Filter, Add, LogoGithub } from "carbon-icons-svelte"
@@ -539,8 +539,9 @@
 				fileIDs = Object.fromEntries(request.data.files)
 				break
 
-			case "setGithubLoggedIn":
-				githubLoggedIn = request.data.loggedIn
+			case "setModsInfo":
+				githubLoggedIn = request.data.githubLoggedIn
+				mods = request.data.mods
 				break
 
 			default:
@@ -677,6 +678,8 @@
 
 	let githubLoggedIn = false
 	let githubLogin: GithubLogin | null = null
+
+	let mods: [string, string, string][] = []
 </script>
 
 <GithubLogin bind:this={githubLogin} />
@@ -741,6 +744,28 @@
 			>
 				Select a project
 			</Button>
+			{#if mods.length}
+				<div class="mt-4">
+					<p>Recent mods</p>
+					<div class="mt-2 flex flex-col gap-2">
+						{#each mods as [id, name, path]}
+							<ClickableTile
+								class="!min-h-0"
+								on:click={async () => {
+									trackEvent("Load workspace from recent mods list")
+
+									await event({ type: "global", data: { type: "loadWorkspace", data: path } })
+								}}
+							>
+								<div class="-mx-1 -my-2 text-xs">
+									<div class="font-bold">{name}</div>
+									<div class="text-neutral-300">{id}</div>
+								</div>
+							</ClickableTile>
+						{/each}
+					</div>
+				</div>
+			{/if}
 			<p class="my-4">You can also create a new mod easily with the GitHub template.</p>
 			{#if githubLoggedIn}
 				<Button

@@ -32,10 +32,12 @@ use std::{
 };
 
 use anyhow::{Context, Error, Result, anyhow, bail};
+use ecow::EcoString;
 use fn_error_context::context;
 use futures_util::StreamExt;
 use glacier_commons::{game_detection::detect_installs, hash_list::HASH_LIST};
 use indexmap::IndexMap;
+use itertools::Itertools;
 use json_patch::Patch;
 use log::{LevelFilter, debug, info};
 use notify::RecursiveMode;
@@ -636,8 +638,42 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 
 				send_request(
 					&app,
-					Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetGithubLoggedIn {
-						logged_in: app_settings.settings().github.token.is_some()
+					Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetModsInfo {
+						github_logged_in: app_settings.settings().github.token.is_some(),
+						mods: if let Some(game) = app_state.game.load().as_ref()
+							&& let Some(smf_path) = crate::git::get_smf_path(game.install())?
+						{
+							fs::read_dir(smf_path.join("Mods"))?
+								.into_iter()
+								.filter_map(|x| x.ok())
+								.filter(|x| x.file_type().is_ok_and(|x| x.is_dir()))
+								.map(|x| {
+									Ok((
+										EcoString::from(x.file_name().to_string_lossy())
+											.try_into()
+											.map_err(|e: &str| anyhow!(e))?,
+										serde_json::from_slice::<simple_mod_framework_types::Manifest>(&fs::read(
+											x.path().join("manifest.json")
+										)?)?
+										.name
+										.loc("en")
+										.to_string(),
+										x.path().to_owned()
+									))
+								})
+								.collect::<Result<Vec<_>>>()?
+								.into_iter()
+								.sorted_by_key(|(_, _, path)| {
+									path.metadata()
+										.and_then(|x| x.modified())
+										.unwrap_or(std::time::SystemTime::UNIX_EPOCH)
+								})
+								.rev()
+								.take(5)
+								.collect()
+						} else {
+							vec![]
+						}
 					}))
 				)?;
 

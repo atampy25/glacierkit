@@ -1163,8 +1163,9 @@ nesting::nest! {
 					files: Vec<(PathBuf, Vec<(ResourceType, RuntimeID)>)>
 				},
 
-				SetGithubLoggedIn {
-					logged_in: bool
+				SetModsInfo {
+					github_logged_in: bool
+					mods: Vec<(simple_mod_framework_types::ModID, String, PathBuf)>
 				}
 			}
 
