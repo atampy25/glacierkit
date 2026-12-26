@@ -7,11 +7,12 @@
 	import { Button, Modal, Search, TextInput } from "carbon-components-svelte"
 	import { event, showInFolder } from "$lib/utils"
 	import { open } from "@tauri-apps/plugin-dialog"
-	import { FolderAdd, Filter, Add } from "carbon-icons-svelte"
+	import { FolderAdd, Filter, Add, LogoGithub } from "carbon-icons-svelte"
 	import { v4 } from "uuid"
 	import { trackEvent } from "$lib/utils"
 	import { help } from "$lib/helpray"
 	import * as clipboard from "@tauri-apps/plugin-clipboard-manager"
+	import GithubLogin from "./components/GithubLogin.svelte"
 
 	const sep = getSep()
 
@@ -538,6 +539,10 @@
 				fileIDs = Object.fromEntries(request.data.files)
 				break
 
+			case "setGithubLoggedIn":
+				githubLoggedIn = request.data.loggedIn
+				break
+
 			default:
 				request satisfies never
 				break
@@ -668,7 +673,13 @@
 
 	let newModModalOpen = false
 	let newModInfo = { id: "", name: "", authors: "" }
+	let newModKind: "local" | "github" = "local"
+
+	let githubLoggedIn = false
+	let githubLogin: GithubLogin | null = null
 </script>
+
+<GithubLogin bind:this={githubLogin} />
 
 <Modal
 	bind:open={newModModalOpen}
@@ -681,7 +692,7 @@
 			data: {
 				type: "fileBrowser",
 				data: {
-					type: "newLocalMod",
+					type: newModKind === "local" ? "newLocalMod" : "newGithubMod",
 					data: newModInfo
 				}
 			}
@@ -730,9 +741,34 @@
 			>
 				Select a project
 			</Button>
-			<p class="my-4">Or create a new mod, saved to your current game's SMF Mods folder.</p>
+			<p class="my-4">You can also create a new mod easily with the GitHub template.</p>
+			{#if githubLoggedIn}
+				<Button
+					kind="primary"
+					on:click={() => {
+						newModKind = "github"
+						newModModalOpen = true
+					}}
+					icon={LogoGithub}
+				>
+					Create a GitHub mod
+				</Button>
+			{:else}
+				<Button
+					kind="primary"
+					on:click={async () => {
+						await githubLogin?.startLogin()
+					}}
+					icon={LogoGithub}
+				>
+					Set up GitHub
+				</Button>
+			{/if}
+			<p class="my-4">Or create a new local mod, saved to your current game's SMF Mods folder.</p>
 			<Button
+				kind="secondary"
 				on:click={() => {
+					newModKind = "local"
 					newModModalOpen = true
 				}}
 				icon={Add}

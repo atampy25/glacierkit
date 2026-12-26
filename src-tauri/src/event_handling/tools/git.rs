@@ -13,18 +13,155 @@ use tryvial::try_fn;
 
 use crate::{
 	Notification, NotificationKind, finish_task,
-	model::{AppState, GitEvent, GitFileStatus, GitHistoryEntry, GitRequest, Request, ToolRequest},
+	model::{
+		AppSettings, AppState, FileBrowserRequest, GitEvent, GitFileStatus, GitHistoryEntry, GitHubSettings,
+		GitInformation, GitRequest, Request, ToolRequest
+	},
 	send_notification, send_request, start_task
 };
 
 #[try_fn]
 #[context("Couldn't handle Git tool event")]
 pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
+	let app_settings = app.state::<AppSettings>();
 	let app_state = app.state::<AppState>();
 
 	match event {
 		GitEvent::Initialise => {
 			send_repository_info(app)?;
+		}
+
+		GitEvent::SetGitHubToken { token } => {
+			send_request(
+				app,
+				Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetGithubLoggedIn {
+					logged_in: token.is_some()
+				}))
+			)?;
+
+			app_settings.set_github(GitHubSettings { token })?;
+		}
+
+		GitEvent::InitMod => {
+			if let Some(project) = app_state.project.load().as_ref() {
+				match Command::new("git").arg("version").status() {
+					Err(_) => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Git is not installed or is unavailable. You'll need to install Git to set \
+								           up version control."
+									.into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					Ok(status) if !status.success() => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Running `git version` failed".into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					_ => {}
+				}
+
+				let task = start_task(app, "Initialising Git for mod")?;
+				crate::git::init_mod(&project.path).await?;
+				finish_task(app, task)?;
+
+				send_repository_info(app)?;
+			}
+		}
+
+		GitEvent::UploadToGithub => {
+			if let Some(project) = app_state.project.load().as_ref()
+				&& let Some(token) = app_settings.settings().github.token.as_ref()
+			{
+				match Command::new("git").arg("version").status() {
+					Err(_) => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Git is not installed or is unavailable. You'll need to install Git to \
+								           upload the mod to GitHub."
+									.into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					Ok(status) if !status.success() => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Running `git version` failed".into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					_ => {}
+				}
+
+				let task = start_task(app, "Uploading mod to GitHub")?;
+				crate::git::upload_to_github(token, &project.path).await?;
+				finish_task(app, task)?;
+
+				send_repository_info(app)?;
+			}
+		}
+
+		GitEvent::UpdateTemplate => {
+			if let Some(project) = app_state.project.load().as_ref() {
+				match Command::new("git").arg("version").status() {
+					Err(_) => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Git is not installed or is unavailable. You'll need to install Git to \
+								           update the mod template."
+									.into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					Ok(status) if !status.success() => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Running `git version` failed".into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					_ => {}
+				}
+
+				let task = start_task(app, "Updating mod template")?;
+				crate::git::update_template(&project.path).await?;
+				finish_task(app, task)?;
+
+				send_repository_info(app)?;
+			}
 		}
 
 		GitEvent::Commit { message } => {
@@ -81,7 +218,9 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 		}
 
 		GitEvent::Sync => {
-			if let Some(project) = app_state.project.load().as_ref() {
+			if let Some(project) = app_state.project.load().as_ref()
+				&& let Ok(repo) = gix::open(&project.path)
+			{
 				match Command::new("git").arg("version").status() {
 					Err(_) => {
 						send_notification(
@@ -111,6 +250,8 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 
 					_ => {}
 				}
+
+				let task = start_task(app, "Syncing with remote repository")?;
 
 				Command::new("git")
 					.arg("fetch")
@@ -119,14 +260,18 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 					.success()
 					.ok_or(anyhow!("Git fetch failed"))?;
 
-				Command::new("git")
-					.arg("pull")
-					.arg("--rebase")
-					.arg("--autostash")
-					.current_dir(&project.path)
-					.status()?
-					.success()
-					.ok_or(anyhow!("Git pull failed"))?;
+				if let Some(head_ref) = repo.head()?.try_into_referent()
+					&& let Some(Ok(_)) = head_ref.remote_tracking_ref_name(gix::remote::Direction::Fetch)
+				{
+					Command::new("git")
+						.arg("pull")
+						.arg("--rebase")
+						.arg("--autostash")
+						.current_dir(&project.path)
+						.status()?
+						.success()
+						.ok_or(anyhow!("Git pull failed"))?;
+				}
 
 				Command::new("git")
 					.arg("push")
@@ -135,12 +280,16 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 					.success()
 					.ok_or(anyhow!("Git push failed"))?;
 
+				finish_task(app, task)?;
+
 				send_repository_info(app)?;
 			}
 		}
 
 		GitEvent::CommitAndSync { message } => {
-			if let Some(project) = app_state.project.load().as_ref() {
+			if let Some(project) = app_state.project.load().as_ref()
+				&& let Ok(repo) = gix::open(&project.path)
+			{
 				match Command::new("git").arg("version").status() {
 					Err(_) => {
 						send_notification(
@@ -170,6 +319,8 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 
 					_ => {}
 				}
+
+				let task = start_task(app, "Syncing with remote repository")?;
 
 				Command::new("git")
 					.arg("add")
@@ -195,14 +346,18 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 					.success()
 					.ok_or(anyhow!("Git fetch failed"))?;
 
-				Command::new("git")
-					.arg("pull")
-					.arg("--rebase")
-					.arg("--autostash")
-					.current_dir(&project.path)
-					.status()?
-					.success()
-					.ok_or(anyhow!("Git pull failed"))?;
+				if let Some(head_ref) = repo.head()?.try_into_referent()
+					&& let Some(Ok(_)) = head_ref.remote_tracking_ref_name(gix::remote::Direction::Fetch)
+				{
+					Command::new("git")
+						.arg("pull")
+						.arg("--rebase")
+						.arg("--autostash")
+						.current_dir(&project.path)
+						.status()?
+						.success()
+						.ok_or(anyhow!("Git pull failed"))?;
+				}
 
 				Command::new("git")
 					.arg("push")
@@ -210,6 +365,73 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 					.status()?
 					.success()
 					.ok_or(anyhow!("Git push failed"))?;
+
+				finish_task(app, task)?;
+
+				send_repository_info(app)?;
+			}
+		}
+
+		GitEvent::SwitchBranch { branch } => {
+			if let Some(project) = app_state.project.load().as_ref()
+				&& let Ok(repo) = gix::open(&project.path)
+			{
+				match Command::new("git").arg("version").status() {
+					Err(_) => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Git is not installed or is unavailable. You'll need to install Git to \
+								           switch branches."
+									.into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					Ok(status) if !status.success() => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Running `git version` failed".into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					_ => {}
+				}
+
+				let branches = repo
+					.references()?
+					.local_branches()?
+					.map(|r| Ok(r?.name().file_name().to_str_lossy().into_owned()))
+					.collect::<Result<Vec<_>>>()?;
+
+				if branches.contains(&branch) {
+					Command::new("git")
+						.arg("switch")
+						.arg("-m")
+						.arg(&branch)
+						.current_dir(&project.path)
+						.status()?
+						.success()
+						.ok_or(anyhow!("Git switch failed"))?;
+				} else {
+					Command::new("git")
+						.arg("switch")
+						.arg("-m")
+						.arg("-c")
+						.arg(&branch)
+						.current_dir(&project.path)
+						.status()?
+						.success()
+						.ok_or(anyhow!("Git switch failed"))?;
+				}
 
 				send_repository_info(app)?;
 			}
@@ -220,16 +442,29 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 #[try_fn]
 #[context("Couldn't get Git repository information")]
 pub fn send_repository_info(app: &AppHandle) -> Result<()> {
+	let app_settings = app.state::<AppSettings>();
 	let app_state = app.state::<AppState>();
 
 	if let Some(project) = app_state.project.load().as_ref()
 		&& let Ok(repo) = gix::open(&project.path)
 	{
+		if !project.path.join(".github").join("setup").exists() {
+			send_request(
+				app,
+				Request::Tool(ToolRequest::Git(GitRequest::SetInformation(
+					GitInformation::GitNoTemplate {
+						github_logged_in: app_settings.settings().github.token.is_some()
+					}
+				)))
+			)?;
+			return Ok(());
+		}
+
 		if project.path.join(".github").join("setup").exists()
 			&& !(project.path.join(".github").join("biome").exists()
 				|| project.path.join(".github").join("biome.exe").exists())
 		{
-			let task = start_task(app, "Setting up repository")?;
+			let task = start_task(app, "Setting up Git repository")?;
 
 			#[cfg(unix)]
 			{
@@ -279,8 +514,40 @@ pub fn send_repository_info(app: &AppHandle) -> Result<()> {
 				.status()?
 				.success()
 				.ok_or(anyhow!("Git fetch failed"))?;
+
+			Command::new("git")
+				.arg("config")
+				.arg("--local")
+				.arg("push.autoSetupRemote")
+				.arg("true")
+				.current_dir(&project.path)
+				.status()?
+				.success()
+				.ok_or(anyhow!("Git config failed"))?;
+
+			Command::new("git")
+				.arg("config")
+				.arg("--local")
+				.arg("pull.rebase")
+				.arg("true")
+				.current_dir(&project.path)
+				.status()?
+				.success()
+				.ok_or(anyhow!("Git config failed"))?;
+
 			finish_task(app, task)?;
 		}
+
+		let any_remote = !repo.remote_names().is_empty();
+
+		let remote_is_github = if let Some(remote_name) = repo.remote_names().first()
+			&& let Ok(remote) = repo.find_remote(remote_name)
+			&& let Some(url) = remote.url(gix::remote::Direction::Fetch)
+		{
+			url.host.as_ref().is_some_and(|h| h.contains("github.com"))
+		} else {
+			false
+		};
 
 		let remote_head = if let Some(head_ref) = repo.head()?.try_into_referent()
 			&& let Some(remote_ref) = head_ref.remote_tracking_ref_name(gix::remote::Direction::Fetch)
@@ -409,14 +676,41 @@ pub fn send_repository_info(app: &AppHandle) -> Result<()> {
 			}
 		}
 
+		let branches = repo
+			.references()?
+			.local_branches()?
+			.map(|r| Ok(r?.name().file_name().to_str_lossy().into_owned()))
+			.collect::<Result<Vec<_>>>()?;
+
+		let current_branch = repo.head_name()?.map(|name| name.shorten().to_str_lossy().into_owned());
+
 		send_request(
 			app,
-			Request::Tool(ToolRequest::Git(GitRequest::SetInformation {
+			Request::Tool(ToolRequest::Git(GitRequest::SetInformation(GitInformation::Git {
+				github_logged_in: app_settings.settings().github.token.is_some(),
+				remote_is_github,
 				current_version,
 				history,
 				modified_files,
-				remote_head
-			}))
+				any_remote,
+				remote_head,
+				branches,
+				current_branch
+			})))
+		)?;
+	} else if app_state.project.load().as_ref().is_some() {
+		send_request(
+			app,
+			Request::Tool(ToolRequest::Git(GitRequest::SetInformation(GitInformation::NoGit {
+				github_logged_in: app_settings.settings().github.token.is_some()
+			})))
+		)?;
+	} else {
+		send_request(
+			app,
+			Request::Tool(ToolRequest::Git(GitRequest::SetInformation(
+				GitInformation::NoWorkspace
+			)))
 		)?;
 	}
 }

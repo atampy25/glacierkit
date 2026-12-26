@@ -1,4 +1,4 @@
-use std::{fs, path::Path, sync::Arc};
+use std::{fs, path::Path, process::Command, sync::Arc};
 
 use anyhow::{Context, Result, anyhow, bail};
 use ecow::{EcoString, eco_format};
@@ -1092,9 +1092,85 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 				if let Some(game) = app_state.game.load().as_ref()
 					&& let Some(smf_path) = crate::git::get_smf_path(game.install())?
 				{
-					let task = start_task(app, format!("Creating new mod {}", name))?;
+					let task = start_task(app, format!("Creating new mod {name}"))?;
 
-					match crate::git::create_mod(&smf_path.join("Mods"), id.to_owned(), name, authors).await {
+					match crate::git::create_local_mod(&smf_path.join("Mods"), id.to_owned(), name, authors).await {
+						Ok(_) => crate::handle_event(
+							app,
+							Event::Global(GlobalEvent::LoadWorkspace(smf_path.join("Mods").join(id)))
+						),
+
+						Err(e) => {
+							send_notification(
+								app,
+								Notification {
+									kind: NotificationKind::Error,
+									title: "Failed to create mod".into(),
+									subtitle: format!("{e:?}")
+								}
+							)?;
+						}
+					}
+
+					finish_task(app, task)?;
+				} else {
+					send_notification(
+						app,
+						Notification {
+							kind: NotificationKind::Error,
+							title: "Game or SMF path unavailable".into(),
+							subtitle: "A game must be selected and SMF must have been deployed at least once to \
+							           create a new mod."
+								.into()
+						}
+					)?;
+				}
+			}
+
+			FileBrowserEvent::NewGithubMod { id, name, authors } => {
+				let id: EcoString = id.into();
+				let name = name.into();
+				let authors = authors.split(",").map(|x| EcoString::from(x.trim())).collect();
+
+				if let Some(game) = app_state.game.load().as_ref()
+					&& let Some(smf_path) = crate::git::get_smf_path(game.install())?
+					&& let Some(token) = app_settings.settings().github.token.as_ref()
+				{
+					match Command::new("git").arg("version").status() {
+						Err(_) => {
+							send_notification(
+								app,
+								Notification {
+									kind: NotificationKind::Error,
+									title: "Couldn't run Git".into(),
+									subtitle: "Git is not installed or is unavailable. You'll need to install Git to \
+									           create a new mod on GitHub."
+										.into()
+								}
+							)?;
+							return Ok(());
+						}
+
+						Ok(status) if !status.success() => {
+							send_notification(
+								app,
+								Notification {
+									kind: NotificationKind::Error,
+									title: "Couldn't run Git".into(),
+									subtitle: "Running `git version` failed".into()
+								}
+							)?;
+							return Ok(());
+						}
+
+						_ => {}
+					}
+
+					let task = start_task(app, format!("Creating new mod {name}"))?;
+
+					match crate::git::create_github_mod(&token, &smf_path.join("Mods"), id.to_owned(), name, authors)
+						.await
+					{
 						Ok(_) => crate::handle_event(
 							app,
 							Event::Global(GlobalEvent::LoadWorkspace(smf_path.join("Mods").join(id)))

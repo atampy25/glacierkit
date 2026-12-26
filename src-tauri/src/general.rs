@@ -1348,6 +1348,13 @@ pub async fn initialise_app(app: &AppHandle) -> Result<()> {
 	load_game_files(app).await?;
 	res.await??;
 
+	send_request(
+		app,
+		Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetGithubLoggedIn {
+			logged_in: app_settings.settings().github.token.is_some()
+		}))
+	)?;
+
 	let selected_install_info = app_state
 		.game
 		.load()

@@ -46,7 +46,7 @@ pub struct AppSettings {
 	settings: ArcSwap<SettingsInner>
 }
 
-#[derive(Type, Serialize, Deserialize, Clone, Debug)]
+#[derive(Type, Serialize, Deserialize, Clone, derive_more::Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsInner {
 	pub game_path: Option<PathBuf>,
@@ -58,6 +58,7 @@ pub struct SettingsInner {
 	pub seen_announcements: Vec<String>,
 
 	#[serde(default)]
+	#[debug(skip)]
 	pub github: GitHubSettings
 }
 
@@ -163,7 +164,7 @@ impl AppSettings {
 	impl_set!(set_github, github, GitHubSettings);
 }
 
-#[derive(Type, Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[derive(Type, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct GitHubSettings {
 	pub token: Option<String>
@@ -669,12 +670,20 @@ nesting::nest! {
 					id: String,
 					name: String,
 					authors: String
+				},
+
+				NewGithubMod {
+					id: String,
+					name: String,
+					authors: String
 				}
 			}
 
 			Git(GitEvent)
 			pub enum GitEvent {
 				Initialise,
+
+				InitMod,
 
 				Commit {
 					message: String
@@ -684,7 +693,20 @@ nesting::nest! {
 
 				CommitAndSync {
 					message: String
-				}
+				},
+
+				SwitchBranch {
+					branch: String
+				},
+
+				SetGitHubToken {
+					#[debug(skip)]
+					token: Option<String>
+				},
+
+				UploadToGithub,
+
+				UpdateTemplate
 			}
 
 			GameBrowser(GameBrowserEvent)
@@ -1139,16 +1161,36 @@ nesting::nest! {
 				SetFileIDs {
 					#[debug(skip)]
 					files: Vec<(PathBuf, Vec<(ResourceType, RuntimeID)>)>
+				},
+
+				SetGithubLoggedIn {
+					logged_in: bool
 				}
 			}
 
 			Git(GitRequest)
 			pub enum GitRequest {
-				SetInformation {
+				SetInformation(GitInformation)
+			}
+
+			pub enum GitInformation {
+				NoWorkspace,
+				NoGit {
+					github_logged_in: bool
+				},
+				GitNoTemplate {
+					github_logged_in: bool
+				},
+				Git {
+					github_logged_in: bool,
+					remote_is_github: bool,
 					current_version: String,
 					modified_files: Vec<(PathBuf, GitFileStatus)>,
 					history: Vec<GitHistoryEntry>,
-					remote_head: Option<String>
+					any_remote: bool,
+					remote_head: Option<String>,
+					branches: Vec<String>,
+					current_branch: Option<String>
 				}
 			}
 

@@ -1,20 +1,18 @@
 <script lang="ts">
 	import { event } from "$lib/utils"
-	import type { GitHistoryEntry, GitFileStatus, GitRequest } from "$lib/bindings"
+	import type { GitRequest, GitInformation } from "$lib/bindings"
 	import { help } from "$lib/helpray"
 	import { onMount } from "svelte"
-	import { Checkbox, Dropdown, TextInput, TooltipIcon, Button, Tag, ButtonSet } from "carbon-components-svelte"
-	import { ArrowsVertical, Checkmark, CloudUpload, Information } from "carbon-icons-svelte"
+	import { Checkbox, Dropdown, TextInput, TooltipIcon, Button, Tag, Modal } from "carbon-components-svelte"
+	import { ArrowsVertical, Checkmark, CloudUpload, Information, LogoGithub, Merge } from "carbon-icons-svelte"
+	import GithubLogin from "./components/GithubLogin.svelte"
 
 	export async function handleRequest(request: GitRequest) {
 		console.log("Git tool handling request", request)
 
 		switch (request.type) {
 			case "setInformation":
-				currentVersion = request.data.currentVersion
-				modifiedFiles = request.data.modifiedFiles
-				history = request.data.history
-				remoteHead = request.data.remoteHead
+				info = request.data
 				break
 
 			// default:
@@ -49,11 +47,9 @@
 		}
 	}
 
-	let remoteHead: string | null = $state(null)
-
-	let currentVersion: string | null = $state(null)
-
-	let modifiedFiles: [string, GitFileStatus][] = $state([])
+	let info: GitInformation = $state({
+		type: "noWorkspace"
+	})
 
 	let pendingCommit = $state({
 		type: "feat",
@@ -61,19 +57,60 @@
 		breaking: false
 	})
 
-	let history: GitHistoryEntry[] = $state([])
+	let newBranchModalOpen = $state(false)
+	let newBranchName = $state("")
+
+	let githubLogin: GithubLogin | null = $state(null)
 </script>
 
+<Modal
+	bind:open={newBranchModalOpen}
+	modalHeading="Create a new branch"
+	primaryButtonText="Create"
+	secondaryButtonText="Cancel"
+	on:submit={async () => {
+		await event({
+			type: "tool",
+			data: {
+				type: "git",
+				data: {
+					type: "switchBranch",
+					data: { branch: newBranchName }
+				}
+			}
+		})
+
+		newBranchModalOpen = false
+	}}
+	on:click:button--secondary={() => (newBranchModalOpen = false)}
+>
+	<p
+		>This will bring over any current changes you have to a fresh branch, forked from <code>{info.type === "git" ? (info.data.currentBranch ?? "your current branch") : "your current branch"}</code
+		>.</p
+	>
+	<br />
+	<TextInput
+		bind:value={newBranchName}
+		labelText="Branch name"
+		placeholder="new-feature"
+		pattern="^[a-zA-Z\-_0-9]+$"
+		invalid={!/^[a-zA-Z\-_0-9]+$/.test(newBranchName)}
+		invalidText="Branch name should only contain letters, numbers, dashes and underscores"
+	/>
+</Modal>
+
+<GithubLogin bind:this={githubLogin} />
+
 <div class="w-full h-full p-6 overflow-x-hidden overflow-y-auto" use:help={{ title: "Git", description: "This panel lets you manage your project's version history." }}>
-	{#if currentVersion !== null}
+	{#if info.type === "git"}
 		<h4>Git</h4>
 		<p class="mt-2 mb-2">Record changes</p>
-		{#if modifiedFiles.length === 0}
+		{#if info.data.modifiedFiles.length === 0}
 			<p class="text-sm text-neutral-300">No changes to commit</p>
 		{:else}
 			<div class="text-xs text-neutral-300 mb-2">Changed files</div>
 			<div class="flex flex-row flex-wrap gap-2">
-				{#each modifiedFiles as [path, status] (path)}
+				{#each info.data.modifiedFiles as [path, status] (path)}
 					<Tag
 						size="xs"
 						type={(
@@ -140,7 +177,7 @@
 			</div>
 			<br />
 			<div class="flex flex-row flex-wrap gap-2">
-				{#if remoteHead !== null}
+				{#if info.data.anyRemote}
 					<Button
 						kind="primary"
 						icon={CloudUpload}
@@ -165,7 +202,7 @@
 					>
 				{/if}
 				<Button
-					kind={remoteHead !== null ? "secondary" : "primary"}
+					kind={info.data.anyRemote ? "secondary" : "primary"}
 					icon={Checkmark}
 					on:click={async () => {
 						await event({
@@ -187,20 +224,20 @@
 					}}>Commit locally</Button
 				>
 			</div>
-			{#if remoteHead !== null && calculateNextVersion(currentVersion, pendingCommit) !== currentVersion}
+			{#if info.data.anyRemote && calculateNextVersion(info.data.currentVersion, pendingCommit) !== info.data.currentVersion}
 				<div class="mt-4 flex flex-row gap-2 items-center text-neutral-300">
 					<TooltipIcon icon={Information}>
 						<span slot="tooltipChildren" style="font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.5rem">
 							The first number is for breaking changes, the second is for new features and improvements, and the third is for bug fixes.
 						</span>
 					</TooltipIcon>
-					This commit will bump the version to v{calculateNextVersion(currentVersion, pendingCommit)}.
+					This commit will bump the version to v{calculateNextVersion(info.data.currentVersion, pendingCommit)}.
 				</div>
 			{/if}
 		{/if}
 
 		<p class="mt-8 mb-2">History</p>
-		{#if remoteHead !== null && remoteHead !== history[0]?.hash}
+		{#if info.data.anyRemote && info.data.remoteHead !== info.data.history[0]?.hash}
 			<div class="mb-4">
 				<Button
 					kind="primary"
@@ -220,8 +257,41 @@
 				>
 			</div>
 		{/if}
+		<Dropdown
+			class="mb-4"
+			labelText="Branch"
+			items={[
+				...info.data.branches.map((a) => ({ id: a, text: a })),
+				...(info.data.currentBranch === null ? [{ id: "__nullBranch", text: "No branch selected" }] : []),
+				{ id: "__newBranch", text: "Create new branch" }
+			]}
+			selectedId={info.data.currentBranch ?? "__nullBranch"}
+			wrapOptions={true}
+			on:select={async ({ detail }) => {
+				if (info.type !== "git") return
+
+				if (detail.selectedId === "__newBranch") {
+					newBranchName = ""
+					newBranchModalOpen = true
+				} else if (detail.selectedId !== "__nullBranch" && detail.selectedId !== info.data.currentBranch) {
+					await event({
+						type: "tool",
+						data: {
+							type: "git",
+							data: {
+								type: "switchBranch",
+								data: { branch: detail.selectedId }
+							}
+						}
+					})
+				}
+			}}
+		/>
+		{#if info.data.anyRemote && info.data.remoteHead === null}
+			<p class="text-sm text-neutral-300 mb-4">This branch has not been pushed to the cloud repository yet.</p>
+		{/if}
 		<div class="grid gap-4 items-center" style="grid-template-columns: min-content 1fr">
-			{#each history as commit, idx (commit.hash)}
+			{#each info.data.history as commit, idx (commit.hash)}
 				{#if commit.tag}
 					<span class="pl-1 text-neutral-300 font-normal justify-self-end">v{commit.tag}</span>
 				{:else if idx === 0}
@@ -257,8 +327,152 @@
 				<div class="text-neutral-300 col-span-2">No commits yet</div>
 			{/each}
 		</div>
-	{:else}
-		<p>You don't have a Git repository loaded.</p>
+
+		{#if !info.data.anyRemote}
+			<p class="mt-4">GlacierKit can automatically create a private GitHub repository for your project using the SMF mod template.</p>
+			<div class="mt-4 flex flex-wrap gap-2">
+				{#if !info.data.githubLoggedIn}
+					<Button
+						kind="primary"
+						icon={LogoGithub}
+						on:click={async () => {
+							await githubLogin?.startLogin()
+						}}>Set up GitHub</Button
+					>
+				{:else}
+					<Button
+						kind="primary"
+						icon={LogoGithub}
+						on:click={async () => {
+							await event({
+								type: "tool",
+								data: {
+									type: "git",
+									data: {
+										type: "uploadToGithub"
+									}
+								}
+							})
+						}}>Upload to GitHub</Button
+					>
+				{/if}
+			</div>
+		{/if}
+
+		<p class="my-4">If your version of the mod template is out of date, you can update it automatically.</p>
+		<Button
+			kind="primary"
+			icon={Merge}
+			on:click={async () => {
+				await event({
+					type: "tool",
+					data: {
+						type: "git",
+						data: {
+							type: "updateTemplate"
+						}
+					}
+				})
+			}}>Update mod template</Button
+		>
+	{:else if info.type === "gitNoTemplate"}
+		<p>You don't yet have the SMF mod template set up for your project.</p><br />
+		<p>The SMF mod template on GitHub is the best way to make SMF mods, and gives users fully automatic updates with changelogs as well as making packaging and versioning your mod easier.</p><br
+		/>
+		<p>GlacierKit can automatically create a private GitHub repository for your project using the SMF mod template.</p>
+		<div class="mt-4 flex flex-wrap gap-2">
+			{#if !info.data.githubLoggedIn}
+				<Button
+					kind="primary"
+					icon={LogoGithub}
+					on:click={async () => {
+						await githubLogin?.startLogin()
+					}}>Set up GitHub</Button
+				>
+			{:else}
+				<Button
+					kind="primary"
+					icon={LogoGithub}
+					on:click={async () => {
+						await event({
+							type: "tool",
+							data: {
+								type: "git",
+								data: {
+									type: "uploadToGithub"
+								}
+							}
+						})
+					}}>Upload to GitHub</Button
+				>
+			{/if}
+			<Button
+				kind="secondary"
+				icon={Merge}
+				on:click={async () => {
+					await event({
+						type: "tool",
+						data: {
+							type: "git",
+							data: {
+								type: "initMod"
+							}
+						}
+					})
+				}}>Use template locally</Button
+			>
+		</div>
+	{:else if info.type === "noGit"}
+		<p>You don't yet have Git version control set up for the current project.</p><br />
+		<p
+			>Git allows you to track changes to your mod and collaborate with others. The SMF mod template on GitHub is the best way to make SMF mods, and gives users fully automatic updates with
+			changelogs as well as making packaging and versioning your mod easier.</p
+		><br />
+		<p>GlacierKit can automatically create a private GitHub repository for your project using the SMF mod template.</p>
+		<div class="mt-4 flex flex-wrap gap-2">
+			{#if !info.data.githubLoggedIn}
+				<Button
+					kind="primary"
+					icon={LogoGithub}
+					on:click={async () => {
+						await githubLogin?.startLogin()
+					}}>Set up GitHub</Button
+				>
+			{:else}
+				<Button
+					kind="primary"
+					icon={LogoGithub}
+					on:click={async () => {
+						await event({
+							type: "tool",
+							data: {
+								type: "git",
+								data: {
+									type: "uploadToGithub"
+								}
+							}
+						})
+					}}>Upload to GitHub</Button
+				>
+			{/if}
+			<Button
+				kind="secondary"
+				icon={Merge}
+				on:click={async () => {
+					await event({
+						type: "tool",
+						data: {
+							type: "git",
+							data: {
+								type: "initMod"
+							}
+						}
+					})
+				}}>Use Git locally</Button
+			>
+		</div>
+	{:else if info.type === "noWorkspace"}
+		<p>You don't have a project loaded. Select a folder in the Files panel to get started!</p>
 	{/if}
 </div>
 

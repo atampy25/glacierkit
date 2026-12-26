@@ -241,7 +241,6 @@ async fn main() {
 				.level_for("hyper_util", LevelFilter::Warn)
 				.level_for("h2", LevelFilter::Warn)
 				.level_for("rodio", LevelFilter::Off)
-				.level_for("simple_mod_framework", LevelFilter::Off)
 				.build()
 		)
 		.invoke_handler(specta.invoke_handler())
@@ -632,6 +631,13 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 					Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::NewTree {
 						base_path: path.to_owned(),
 						files: files.to_owned()
+					}))
+				)?;
+
+				send_request(
+					&app,
+					Request::Tool(ToolRequest::FileBrowser(FileBrowserRequest::SetGithubLoggedIn {
+						logged_in: app_settings.settings().github.token.is_some()
 					}))
 				)?;
 

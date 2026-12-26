@@ -1033,6 +1033,14 @@ export type FileBrowserEvent =
 				authors: string
 			}
 	  }
+	| {
+			type: "newGithubMod"
+			data: {
+				id: string
+				name: string
+				authors: string
+			}
+	  }
 
 export type FileBrowserRequest =
 	| {
@@ -1097,6 +1105,12 @@ export type FileBrowserRequest =
 			type: "setFileIDs"
 			data: {
 				files: [string, [string, string][]][]
+			}
+	  }
+	| {
+			type: "setGithubLoggedIn"
+			data: {
+				loggedIn: boolean
 			}
 	  }
 
@@ -1177,6 +1191,7 @@ export type GameInstall = {
 
 export type GitEvent =
 	| { type: "initialise" }
+	| { type: "initMod" }
 	| {
 			type: "commit"
 			data: {
@@ -1190,6 +1205,20 @@ export type GitEvent =
 				message: string
 			}
 	  }
+	| {
+			type: "switchBranch"
+			data: {
+				branch: string
+			}
+	  }
+	| {
+			type: "setGitHubToken"
+			data: {
+				token: string | null
+			}
+	  }
+	| { type: "uploadToGithub" }
+	| { type: "updateTemplate" }
 
 export type GitFileStatus = { type: "added" } | { type: "modified" } | { type: "removed" }
 
@@ -1206,15 +1235,36 @@ export type GitHubSettings = {
 	token: string | null
 }
 
-export type GitRequest = {
-	type: "setInformation"
-	data: {
-		currentVersion: string
-		modifiedFiles: [string, GitFileStatus][]
-		history: GitHistoryEntry[]
-		remoteHead: string | null
-	}
-}
+export type GitInformation =
+	| { type: "noWorkspace" }
+	| {
+			type: "noGit"
+			data: {
+				githubLoggedIn: boolean
+			}
+	  }
+	| {
+			type: "gitNoTemplate"
+			data: {
+				githubLoggedIn: boolean
+			}
+	  }
+	| {
+			type: "git"
+			data: {
+				githubLoggedIn: boolean
+				remoteIsGithub: boolean
+				currentVersion: string
+				modifiedFiles: [string, GitFileStatus][]
+				history: GitHistoryEntry[]
+				anyRemote: boolean
+				remoteHead: string | null
+				branches: string[]
+				currentBranch: string | null
+			}
+	  }
+
+export type GitRequest = { type: "setInformation"; data: GitInformation }
 
 export type GlacierGame = "h1" | "h2" | "h3" | "fl"
 
