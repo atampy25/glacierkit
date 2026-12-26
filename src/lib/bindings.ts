@@ -1025,6 +1025,14 @@ export type FileBrowserEvent =
 				action: FileAction
 			}
 	  }
+	| {
+			type: "newLocalMod"
+			data: {
+				id: string
+				name: string
+				authors: string
+			}
+	  }
 
 export type FileBrowserRequest =
 	| {
@@ -1165,6 +1173,47 @@ export type GameInstall = {
 	version: GlacierGame
 	platform: StorePlatform
 	path: string
+}
+
+export type GitEvent =
+	| { type: "initialise" }
+	| {
+			type: "commit"
+			data: {
+				message: string
+			}
+	  }
+	| { type: "sync" }
+	| {
+			type: "commitAndSync"
+			data: {
+				message: string
+			}
+	  }
+
+export type GitFileStatus = { type: "added" } | { type: "modified" } | { type: "removed" }
+
+export type GitHistoryEntry = {
+	hash: string
+	message: string
+	author: string
+	time: number
+	tag: string | null
+	isLocalOnly: boolean
+}
+
+export type GitHubSettings = {
+	token: string | null
+}
+
+export type GitRequest = {
+	type: "setInformation"
+	data: {
+		currentVersion: string
+		modifiedFiles: [string, GitFileStatus][]
+		history: GitHistoryEntry[]
+		remoteHead: string | null
+	}
 }
 
 export type GlacierGame = "h1" | "h2" | "h3" | "fl"
@@ -1908,6 +1957,7 @@ export type SettingsInner = {
 	editorConnection: boolean
 	smfIntegration: boolean
 	seenAnnouncements: string[]
+	github?: GitHubSettings
 }
 
 export type SettingsRequest = {
@@ -2063,6 +2113,7 @@ export type TextureExtractFormat = { type: "dds" } | { type: "png" }
 
 export type ToolEvent =
 	| { type: "fileBrowser"; data: FileBrowserEvent }
+	| { type: "git"; data: GitEvent }
 	| { type: "gameBrowser"; data: GameBrowserEvent }
 	| { type: "settings"; data: SettingsEvent }
 	| { type: "projectSettings"; data: ProjectSettingsEvent }
@@ -2070,6 +2121,7 @@ export type ToolEvent =
 
 export type ToolRequest =
 	| { type: "fileBrowser"; data: FileBrowserRequest }
+	| { type: "git"; data: GitRequest }
 	| { type: "gameBrowser"; data: GameBrowserRequest }
 	| { type: "settings"; data: SettingsRequest }
 	| { type: "projectSettings"; data: ProjectSettingsRequest }

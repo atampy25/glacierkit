@@ -4,10 +4,10 @@
 	import { onMount } from "svelte"
 	import { join, sep as getSep } from "@tauri-apps/api/path"
 	import type { FileAction, FileBrowserRequest, FileDiagnostic } from "$lib/bindings"
-	import { Button, Search } from "carbon-components-svelte"
+	import { Button, Modal, Search, TextInput } from "carbon-components-svelte"
 	import { event, showInFolder } from "$lib/utils"
 	import { open } from "@tauri-apps/plugin-dialog"
-	import { FolderAdd, Filter } from "carbon-icons-svelte"
+	import { FolderAdd, Filter, Add } from "carbon-icons-svelte"
 	import { v4 } from "uuid"
 	import { trackEvent } from "$lib/utils"
 	import { help } from "$lib/helpray"
@@ -665,7 +665,43 @@
 	$: if (selectedFile) {
 		fixSelection()
 	}
+
+	let newModModalOpen = false
+	let newModInfo = { id: "", name: "", authors: "" }
 </script>
+
+<Modal
+	bind:open={newModModalOpen}
+	modalHeading="Create a new mod"
+	primaryButtonText="Create"
+	secondaryButtonText="Cancel"
+	on:submit={async () => {
+		await event({
+			type: "tool",
+			data: {
+				type: "fileBrowser",
+				data: {
+					type: "newLocalMod",
+					data: newModInfo
+				}
+			}
+		})
+
+		newModModalOpen = false
+	}}
+	on:click:button--secondary={() => (newModModalOpen = false)}
+>
+	<TextInput
+		bind:value={newModInfo.id}
+		labelText="Mod ID"
+		placeholder="Author.NewMod"
+		pattern="^[a-zA-Z0-9]+\.[A-Z0-9][a-zA-Z0-9]*$"
+		invalid={!/^[a-zA-Z0-9]+\.[A-Z0-9][a-zA-Z0-9]*$/.test(newModInfo.id)}
+		invalidText="Mod ID must be in the format Author.Mod"
+	/><br />
+	<TextInput bind:value={newModInfo.name} labelText="Mod name" placeholder="New Mod" minlength={1} invalid={newModInfo.name.length < 1} invalidText="Mod name is required" /><br />
+	<TextInput bind:value={newModInfo.authors} labelText="Author(s)" placeholder="Author 1, Author 2" minlength={1} invalid={newModInfo.authors.length < 1} invalidText="Author(s) are required" />
+</Modal>
 
 <div
 	class="w-full h-full p-2 flex flex-col"
@@ -693,6 +729,15 @@
 				icon={FolderAdd}
 			>
 				Select a project
+			</Button>
+			<p class="my-4">Or create a new mod, saved to your current game's SMF Mods folder.</p>
+			<Button
+				on:click={() => {
+					newModModalOpen = true
+				}}
+				icon={Add}
+			>
+				Create a local mod
 			</Button>
 		</div>
 	{:else}

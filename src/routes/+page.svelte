@@ -23,8 +23,9 @@
 	import ContentSearchResultsEditor from "$lib/editors/contentsearchresults/ContentSearchResultsEditor.svelte"
 	import { open, confirm } from "@tauri-apps/plugin-dialog"
 	import { help } from "$lib/helpray"
-	import { Search, Idea, Close, Save, Box, Folders, TextSelection, Settings as SettingsIcon, BuildImage as ProjectSettingsIcon } from "carbon-icons-svelte"
+	import { Search, Idea, Close, Save, Box, Folders, TextSelection, Settings as SettingsIcon, BuildImage as ProjectSettingsIcon, Merge as GitIcon } from "carbon-icons-svelte"
 	import ProjectSettings from "$lib/tools/ProjectSettings.svelte"
+	import Git from "$lib/tools/Git.svelte"
 
 	const hints = [
 		"You can switch between tabs with Ctrl-PageUp and Ctrl-PageDown (or Ctrl-Tab and Ctrl-Shift-Tab).",
@@ -65,6 +66,12 @@
 			icon: Folders,
 			component: FileBrowser,
 			helptext: "Browse and manage files in your project."
+		},
+		Git: {
+			name: "Git",
+			icon: GitIcon,
+			component: Git,
+			helptext: "View and manage your project's version history."
 		},
 		GameBrowser: {
 			name: "Game content",
@@ -176,6 +183,10 @@
 
 								case "projectSettings":
 									void toolComponents.ProjectSettings.handleRequest?.(request.data.data)
+									break
+
+								case "git":
+									void toolComponents.Git.handleRequest?.(request.data.data)
 									break
 
 								default:

@@ -104,6 +104,9 @@ relative-path = "2.1.0"
 futures = "0.3.34"
 indexmap = "2.15.0"
 ordered-float = "5.5.1"
+gix = "0.91.0"
+octocrab = "0.55.6"
+zip = "9.10.1"
 
 [dependencies.log]
 version = "0.4.33"

@@ -1,0 +1,422 @@
+use std::{
+	fs,
+	path::PathBuf,
+	process::Command,
+	time::{Duration, SystemTime}
+};
+
+use anyhow::{Context, Result, anyhow};
+use fn_error_context::context;
+use gix::bstr::ByteSlice;
+use tauri::{AppHandle, Manager};
+use tryvial::try_fn;
+
+use crate::{
+	Notification, NotificationKind, finish_task,
+	model::{AppState, GitEvent, GitFileStatus, GitHistoryEntry, GitRequest, Request, ToolRequest},
+	send_notification, send_request, start_task
+};
+
+#[try_fn]
+#[context("Couldn't handle Git tool event")]
+pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
+	let app_state = app.state::<AppState>();
+
+	match event {
+		GitEvent::Initialise => {
+			send_repository_info(app)?;
+		}
+
+		GitEvent::Commit { message } => {
+			if let Some(project) = app_state.project.load().as_ref() {
+				match Command::new("git").arg("version").status() {
+					Err(_) => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Git is not installed or is unavailable. You'll need to install Git to \
+								           commit changes."
+									.into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					Ok(status) if !status.success() => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Running `git version` failed".into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					_ => {}
+				}
+
+				Command::new("git")
+					.arg("add")
+					.arg(".")
+					.current_dir(&project.path)
+					.status()?
+					.success()
+					.ok_or(anyhow!("Git add failed"))?;
+
+				Command::new("git")
+					.arg("commit")
+					.arg("-m")
+					.arg(&message)
+					.current_dir(&project.path)
+					.status()?
+					.success()
+					.ok_or(anyhow!("Git commit failed"))?;
+
+				send_repository_info(app)?;
+			}
+		}
+
+		GitEvent::Sync => {
+			if let Some(project) = app_state.project.load().as_ref() {
+				match Command::new("git").arg("version").status() {
+					Err(_) => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Git is not installed or is unavailable. You'll need to install Git to sync \
+								           your project with a remote repository."
+									.into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					Ok(status) if !status.success() => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Running `git version` failed".into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					_ => {}
+				}
+
+				Command::new("git")
+					.arg("fetch")
+					.current_dir(&project.path)
+					.status()?
+					.success()
+					.ok_or(anyhow!("Git fetch failed"))?;
+
+				Command::new("git")
+					.arg("pull")
+					.arg("--rebase")
+					.arg("--autostash")
+					.current_dir(&project.path)
+					.status()?
+					.success()
+					.ok_or(anyhow!("Git pull failed"))?;
+
+				Command::new("git")
+					.arg("push")
+					.current_dir(&project.path)
+					.status()?
+					.success()
+					.ok_or(anyhow!("Git push failed"))?;
+
+				send_repository_info(app)?;
+			}
+		}
+
+		GitEvent::CommitAndSync { message } => {
+			if let Some(project) = app_state.project.load().as_ref() {
+				match Command::new("git").arg("version").status() {
+					Err(_) => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Git is not installed or is unavailable. You'll need to install Git to sync \
+								           your project with a remote repository."
+									.into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					Ok(status) if !status.success() => {
+						send_notification(
+							app,
+							Notification {
+								kind: NotificationKind::Error,
+								title: "Couldn't run Git".into(),
+								subtitle: "Running `git version` failed".into()
+							}
+						)?;
+						return Ok(());
+					}
+
+					_ => {}
+				}
+
+				Command::new("git")
+					.arg("add")
+					.arg(".")
+					.current_dir(&project.path)
+					.status()?
+					.success()
+					.ok_or(anyhow!("Git add failed"))?;
+
+				Command::new("git")
+					.arg("commit")
+					.arg("-m")
+					.arg(&message)
+					.current_dir(&project.path)
+					.status()?
+					.success()
+					.ok_or(anyhow!("Git commit failed"))?;
+
+				Command::new("git")
+					.arg("fetch")
+					.current_dir(&project.path)
+					.status()?
+					.success()
+					.ok_or(anyhow!("Git fetch failed"))?;
+
+				Command::new("git")
+					.arg("pull")
+					.arg("--rebase")
+					.arg("--autostash")
+					.current_dir(&project.path)
+					.status()?
+					.success()
+					.ok_or(anyhow!("Git pull failed"))?;
+
+				Command::new("git")
+					.arg("push")
+					.current_dir(&project.path)
+					.status()?
+					.success()
+					.ok_or(anyhow!("Git push failed"))?;
+
+				send_repository_info(app)?;
+			}
+		}
+	}
+}
+
+#[try_fn]
+#[context("Couldn't get Git repository information")]
+pub fn send_repository_info(app: &AppHandle) -> Result<()> {
+	let app_state = app.state::<AppState>();
+
+	if let Some(project) = app_state.project.load().as_ref()
+		&& let Ok(repo) = gix::open(&project.path)
+	{
+		if project.path.join(".github").join("setup").exists()
+			&& !(project.path.join(".github").join("biome").exists()
+				|| project.path.join(".github").join("biome.exe").exists())
+		{
+			let task = start_task(app, "Setting up repository")?;
+
+			#[cfg(unix)]
+			{
+				use std::os::unix::fs::PermissionsExt;
+				if project
+					.path
+					.join(".github")
+					.join("setup")
+					.metadata()?
+					.permissions()
+					.mode()
+					& 0o111
+					== 0
+				{
+					fs::set_permissions(
+						project.path.join(".github").join("setup"),
+						fs::Permissions::from_mode(0o755)
+					)?;
+				}
+			}
+
+			cfg_select! {
+				windows => Command::new("cmd")
+					.arg("/C")
+					.arg(project.path.join(".github").join("setup.cmd")),
+				_ => Command::new(project.path.join(".github").join("setup"))
+			}
+			.current_dir(&project.path)
+			.status()?
+			.success()
+			.ok_or(anyhow!("Template setup failed"))?;
+			finish_task(app, task)?;
+		}
+
+		if (!project.path.join(".git").join("FETCH_HEAD").exists()
+			|| project.path.join(".git").join("FETCH_HEAD").metadata()?.modified()?
+				< SystemTime::now()
+					.checked_sub(Duration::from_mins(10))
+					.context("Couldn't calculate time")?)
+			&& let Ok(status) = Command::new("git").arg("version").status()
+			&& status.success()
+		{
+			let task = start_task(app, "Fetching remote repository")?;
+			Command::new("git")
+				.arg("fetch")
+				.current_dir(&project.path)
+				.status()?
+				.success()
+				.ok_or(anyhow!("Git fetch failed"))?;
+			finish_task(app, task)?;
+		}
+
+		let remote_head = if let Some(head_ref) = repo.head()?.try_into_referent()
+			&& let Some(remote_ref) = head_ref.remote_tracking_ref_name(gix::remote::Direction::Fetch)
+		{
+			Some(
+				repo.find_reference(&remote_ref?)?
+					.peel_to_id()?
+					.shorten_or_id()
+					.to_string()
+			)
+		} else {
+			None
+		};
+
+		let current_version = serde_json::from_slice::<simple_mod_framework_types::Manifest>(&fs::read(
+			project.path.join("manifest.json")
+		)?)?
+		.version
+		.0
+		.to_string();
+
+		let mut modified_files = vec![];
+
+		let status = repo.status(gix::progress::Discard)?;
+		for item in status.into_iter(None)? {
+			let item = item?;
+			match item {
+				gix::status::Item::IndexWorktree(item) => match item {
+					gix::status::index_worktree::Item::DirectoryContents { entry, .. } => {
+						modified_files.push((
+							PathBuf::from(entry.rela_path.to_str_lossy().as_ref()),
+							GitFileStatus::Added
+						));
+					}
+
+					gix::status::index_worktree::Item::Modification { rela_path, .. } => {
+						modified_files.push((
+							PathBuf::from(rela_path.to_str_lossy().as_ref()),
+							GitFileStatus::Modified
+						));
+					}
+
+					gix::status::index_worktree::Item::Rewrite {
+						source, dirwalk_entry, ..
+					} => {
+						modified_files.push((
+							PathBuf::from(source.rela_path().to_str_lossy().as_ref()),
+							GitFileStatus::Removed
+						));
+						modified_files.push((
+							PathBuf::from(dirwalk_entry.rela_path.to_str_lossy().as_ref()),
+							GitFileStatus::Added
+						));
+					}
+				},
+
+				gix::status::Item::TreeIndex(item) => match item {
+					gix::diff::index::ChangeRef::Addition { location, .. } => {
+						modified_files.push((PathBuf::from(location.to_str_lossy().as_ref()), GitFileStatus::Added));
+					}
+
+					gix::diff::index::ChangeRef::Deletion { location, .. } => {
+						modified_files.push((PathBuf::from(location.to_str_lossy().as_ref()), GitFileStatus::Removed));
+					}
+
+					gix::diff::index::ChangeRef::Modification { location, .. } => {
+						modified_files.push((PathBuf::from(location.to_str_lossy().as_ref()), GitFileStatus::Modified));
+					}
+
+					gix::diff::index::ChangeRef::Rewrite {
+						source_location,
+						location,
+						..
+					} => {
+						modified_files.push((
+							PathBuf::from(source_location.to_str_lossy().as_ref()),
+							GitFileStatus::Removed
+						));
+						modified_files.push((PathBuf::from(location.to_str_lossy().as_ref()), GitFileStatus::Added));
+					}
+				}
+			}
+		}
+
+		let mut history = vec![];
+
+		if repo.head_commit().is_ok() {
+			let head_commit = if let Some(head_ref) = repo.head()?.try_into_referent()
+				&& let Some(remote_ref) = head_ref.remote_tracking_ref_name(gix::remote::Direction::Fetch)
+			{
+				repo.find_reference(&remote_ref?)?.peel_to_commit()?
+			} else {
+				repo.head_commit()?
+			};
+
+			for commit in repo.head_commit()?.ancestors().all()?.take(15) {
+				let commit = commit?;
+				let object = commit.object()?;
+				history.push(GitHistoryEntry {
+					hash: commit.id().shorten_or_id().to_string(),
+					author: {
+						let author = object.author()?.name.to_str_lossy().into_owned();
+						if let Some(repo_author) = repo.author()
+							&& author == repo_author?.name.to_str_lossy()
+						{
+							"you".into()
+						} else {
+							author
+						}
+					},
+					message: object
+						.message()
+						.map(|m| m.summary().to_str_lossy().into_owned())
+						.unwrap_or_default(),
+					time: object.committer()?.time()?.seconds,
+					tag: repo.references()?.tags()?.find_map(|tag| {
+						let tag = tag.ok()?;
+						if *tag.target().id() == *commit.id() {
+							Some(tag.name().file_name().to_str_lossy().into())
+						} else {
+							None
+						}
+					}),
+					is_local_only: !repo.is_ancestor(commit.id(), head_commit.id())?
+				});
+			}
+		}
+
+		send_request(
+			app,
+			Request::Tool(ToolRequest::Git(GitRequest::SetInformation {
+				current_version,
+				history,
+				modified_files,
+				remote_head
+			}))
+		)?;
+	}
+}

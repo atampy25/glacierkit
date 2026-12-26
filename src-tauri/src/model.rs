@@ -55,7 +55,10 @@ pub struct SettingsInner {
 	pub colourblind_mode: bool,
 	pub editor_connection: bool,
 	pub smf_integration: bool,
-	pub seen_announcements: Vec<String>
+	pub seen_announcements: Vec<String>,
+
+	#[serde(default)]
+	pub github: GitHubSettings
 }
 
 impl Default for SettingsInner {
@@ -67,7 +70,8 @@ impl Default for SettingsInner {
 			colourblind_mode: false,
 			editor_connection: true,
 			smf_integration: true,
-			seen_announcements: vec![]
+			seen_announcements: vec![],
+			github: Default::default()
 		}
 	}
 }
@@ -156,6 +160,13 @@ impl AppSettings {
 	impl_set!(set_editor_connection, editor_connection, bool);
 	impl_set!(set_smf_integration, smf_integration, bool);
 	impl_set!(set_seen_announcements, seen_announcements, Vec<String>);
+	impl_set!(set_github, github, GitHubSettings);
+}
+
+#[derive(Type, Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GitHubSettings {
+	pub token: Option<String>
 }
 
 pub struct AppState {
@@ -652,6 +663,27 @@ nesting::nest! {
 				PerformFileAction {
 					path: PathBuf,
 					action: FileAction
+				},
+
+				NewLocalMod {
+					id: String,
+					name: String,
+					authors: String
+				}
+			}
+
+			Git(GitEvent)
+			pub enum GitEvent {
+				Initialise,
+
+				Commit {
+					message: String
+				},
+
+				Sync,
+
+				CommitAndSync {
+					message: String
 				}
 			}
 
@@ -1054,6 +1086,7 @@ nesting::nest! {
 nesting::nest! {
 	#![derive(Type, Serialize, Deserialize, Clone, derive_more::Debug)]
 	#![enums(serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "type", content = "data"))]
+	#![structs(serde(rename_all = "camelCase"))]
 	pub enum Request {
 		Tool(ToolRequest)
 		pub enum ToolRequest {
@@ -1107,6 +1140,31 @@ nesting::nest! {
 					#[debug(skip)]
 					files: Vec<(PathBuf, Vec<(ResourceType, RuntimeID)>)>
 				}
+			}
+
+			Git(GitRequest)
+			pub enum GitRequest {
+				SetInformation {
+					current_version: String,
+					modified_files: Vec<(PathBuf, GitFileStatus)>,
+					history: Vec<GitHistoryEntry>,
+					remote_head: Option<String>
+				}
+			}
+
+			pub enum GitFileStatus {
+				Added,
+				Modified,
+				Removed
+			}
+
+			pub struct GitHistoryEntry {
+				pub hash: String,
+				pub message: String,
+				pub author: String,
+				pub time: i64,
+				pub tag: Option<String>
+				pub is_local_only: bool
 			}
 
 			GameBrowser(GameBrowserRequest)

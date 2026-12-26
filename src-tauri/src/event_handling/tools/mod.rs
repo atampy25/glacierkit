@@ -43,14 +43,16 @@ use crate::{
 	game::{GameFiles, custom_game_install, valid_game_path},
 	general::{EMPTY_ID, REPO_ID, initialise_app, load_game_files, open_file, open_in_editor},
 	model::{
-		AppSettings, AppState, ContentSearchEvent, EditorData, EditorState, EditorType, FileBrowserEvent,
-		GameBrowserEntry, GameBrowserEvent, GameBrowserRequest, GlobalRequest, Hash, ProjectSettingsEvent,
+		AppSettings, AppState, ContentSearchEvent, EditorData, EditorState, EditorType, Event, FileBrowserEvent,
+		GameBrowserEntry, GameBrowserEvent, GameBrowserRequest, GlobalEvent, GlobalRequest, Hash, ProjectSettingsEvent,
 		ProjectSettingsRequest, Request, SearchFilter, SearchSort, SettingsEvent, SettingsRequest, TabRequest,
 		TabRequestData, ToolEvent, ToolRequest
 	},
 	ores_repo::UnlockableItem,
 	send_notification, send_request, start_progress, start_task, task_progress
 };
+
+pub mod git;
 
 #[derive(Type, Serialize, Deserialize, Clone, derive_more::Debug, PartialEq, Eq, Hash)]
 #[serde(
@@ -1081,7 +1083,52 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 			FileBrowserEvent::PerformFileAction { path, action } => {
 				action.perform(app, &path).await?;
 			}
+
+			FileBrowserEvent::NewLocalMod { id, name, authors } => {
+				let id: EcoString = id.into();
+				let name = name.into();
+				let authors = authors.split(",").map(|x| EcoString::from(x.trim())).collect();
+
+				if let Some(game) = app_state.game.load().as_ref()
+					&& let Some(smf_path) = crate::git::get_smf_path(game.install())?
+				{
+					let task = start_task(app, format!("Creating new mod {}", name))?;
+
+					match crate::git::create_mod(&smf_path.join("Mods"), id.to_owned(), name, authors).await {
+						Ok(_) => crate::handle_event(
+							app,
+							Event::Global(GlobalEvent::LoadWorkspace(smf_path.join("Mods").join(id)))
+						),
+
+						Err(e) => {
+							send_notification(
+								app,
+								Notification {
+									kind: NotificationKind::Error,
+									title: "Failed to create mod".into(),
+									subtitle: format!("{e:?}")
+								}
+							)?;
+						}
+					}
+
+					finish_task(app, task)?;
+				} else {
+					send_notification(
+						app,
+						Notification {
+							kind: NotificationKind::Error,
+							title: "Game or SMF path unavailable".into(),
+							subtitle: "A game must be selected and SMF must have been deployed at least once to \
+							           create a new mod."
+								.into()
+						}
+					)?;
+				}
+			}
 		},
+
+		ToolEvent::Git(event) => git::handle(app, event).await?,
 
 		ToolEvent::GameBrowser(event) => match event {
 			GameBrowserEvent::Select { resource } => {

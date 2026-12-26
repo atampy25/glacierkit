@@ -13,6 +13,7 @@ pub mod event_handling;
 pub mod game;
 pub mod general;
 pub mod geometry;
+pub mod git;
 pub mod intellisense;
 pub mod model;
 pub mod ores_repo;
@@ -58,7 +59,7 @@ use crate::{
 	event_handling::{
 		repository_patch::handle_repository_patch_event,
 		resource_overview::{handle_resource_overview_event, open_resource_overview},
-		tools::{FileAction, handle_tool_event},
+		tools::{FileAction, git::send_repository_info, handle_tool_event},
 		unlockables_patch::handle_unlockables_patch_event
 	},
 	game::GameFiles,
@@ -221,19 +222,26 @@ async fn main() {
 					tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Webview)
 				])
 				.level_for("tauri_plugin_aptabase", LevelFilter::Off)
-				.level_for("quickentity_rs", LevelFilter::Off)
-				.level_for("mio", LevelFilter::Off)
-				.level_for("optivorbis", LevelFilter::Off)
-				.level_for("reqwest", LevelFilter::Off)
+				.level_for("quickentity_rs", LevelFilter::Warn)
+				.level_for("mio", LevelFilter::Warn)
+				.level_for("optivorbis", LevelFilter::Warn)
+				.level_for("reqwest", LevelFilter::Warn)
 				.level_for("naga", LevelFilter::Warn)
+				.level_for("naga_oil", LevelFilter::Warn)
 				.level_for("wgpu_core", LevelFilter::Warn)
 				.level_for("wgpu_hal", LevelFilter::Warn)
 				.level_for("calloop", LevelFilter::Warn)
 				.level_for("bevy_app", LevelFilter::Warn)
 				.level_for("bevy_time", LevelFilter::Warn)
+				.level_for("bevy_shader", LevelFilter::Warn)
 				.level_for("offset_allocator", LevelFilter::Warn)
 				.level_for("sctk", LevelFilter::Warn)
 				.level_for("tracing", LevelFilter::Warn)
+				.level_for("rustls", LevelFilter::Warn)
+				.level_for("hyper_util", LevelFilter::Warn)
+				.level_for("h2", LevelFilter::Warn)
+				.level_for("rodio", LevelFilter::Off)
+				.level_for("simple_mod_framework", LevelFilter::Off)
 				.build()
 		)
 		.invoke_handler(specta.invoke_handler())
@@ -580,11 +588,17 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 
 				let mut files = vec![];
 
+				const IGNORED: &[&str] = &[".git", ".github", ".gitattributes", "COPYING", "COPYING.LESSER"];
+
 				for entry in WalkDir::new(path)
 					.sort_by_file_name()
 					.into_iter()
 					.filter_map(|x| x.ok())
 				{
+					if IGNORED.iter().any(|x| entry.path().trim_prefix(path).starts_with(x)) {
+						continue;
+					}
+
 					files.push((
 						entry.path().into(),
 						entry.metadata().context("Couldn't get file metadata")?.is_dir()
@@ -594,6 +608,8 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 				project.background_deploy(&app);
 
 				app_state.project.store(Some(project.clone()));
+
+				send_repository_info(&app)?;
 
 				send_request(
 					&app,
@@ -660,6 +676,13 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 												.into_iter()
 												.filter_map(|x| x.ok())
 											{
+												if IGNORED
+													.iter()
+													.any(|x| entry.path().trim_prefix(&notify_path).starts_with(x))
+												{
+													continue;
+												}
+
 												files.push((
 													entry.path().into(),
 													entry.metadata().context("Couldn't get file metadata")?.is_dir()
@@ -698,6 +721,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 											if let Some(project) =
 												notify_app.state::<AppState>().project.load().as_ref()
 											{
+												send_repository_info(&notify_app)?;
 												project.background_deploy(&notify_app);
 											}
 
@@ -711,6 +735,13 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 													notify::event::CreateKind::File => {
 														let path =
 															evt.paths.first().context("Create event had no paths")?;
+
+														if IGNORED
+															.iter()
+															.any(|x| path.trim_prefix(&notify_path).starts_with(x))
+														{
+															return;
+														}
 
 														send_request(
 															&notify_app,
@@ -759,6 +790,13 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 														let path =
 															evt.paths.first().context("Create event had no paths")?;
 
+														if IGNORED
+															.iter()
+															.any(|x| path.trim_prefix(&notify_path).starts_with(x))
+														{
+															return;
+														}
+
 														if let Ok(metadata) = fs::metadata(path) {
 															send_request(
 																&notify_app,
@@ -799,6 +837,13 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 												let new_path =
 													evt.paths.get(1).context("Rename-both event had no second path")?;
 
+												if IGNORED.iter().any(|x| {
+													old_path.trim_prefix(&notify_path).starts_with(x)
+														|| new_path.trim_prefix(&notify_path).starts_with(x)
+												}) {
+													return;
+												}
+
 												send_request(
 													&notify_app,
 													Request::Tool(ToolRequest::FileBrowser(
@@ -837,17 +882,24 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 											notify::EventKind::Modify(notify::event::ModifyKind::Name(
 												notify::event::RenameMode::From
 											)) => {
+												let old_path = evt
+													.paths
+													.first()
+													.context("Rename-from event had no path")?
+													.to_owned();
+
+												if IGNORED
+													.iter()
+													.any(|x| old_path.trim_prefix(&notify_path).starts_with(x))
+												{
+													return;
+												}
+
 												needs_redeploy = true;
 												send_request(
 													&notify_app,
 													Request::Tool(ToolRequest::FileBrowser(
-														FileBrowserRequest::BeginRename {
-															old_path: evt
-																.paths
-																.first()
-																.context("Rename-from event had no path")?
-																.to_owned()
-														}
+														FileBrowserRequest::BeginRename { old_path }
 													))
 												)?;
 											}
@@ -857,6 +909,11 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 											)) => {
 												needs_redeploy = true;
 												let path = evt.paths.first().context("Rename-to event had no path")?;
+
+												if IGNORED.iter().any(|x| path.trim_prefix(&notify_path).starts_with(x))
+												{
+													return;
+												}
 
 												send_request(
 													&notify_app,
@@ -885,16 +942,16 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 
 											notify::EventKind::Remove(_) => {
 												needs_redeploy = true;
+												let path =
+													evt.paths.first().context("Remove event had no path")?.to_owned();
+												if IGNORED.iter().any(|x| path.trim_prefix(&notify_path).starts_with(x))
+												{
+													return;
+												}
 												send_request(
 													&notify_app,
 													Request::Tool(ToolRequest::FileBrowser(
-														FileBrowserRequest::Delete {
-															path: evt
-																.paths
-																.first()
-																.context("Remove event had no path")?
-																.to_owned()
-														}
+														FileBrowserRequest::Delete { path }
 													))
 												)?;
 											}
@@ -910,6 +967,7 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 									if needs_redeploy
 										&& let Some(project) = notify_app.state::<AppState>().project.load().as_ref()
 									{
+										send_repository_info(&notify_app)?;
 										project.background_deploy(&notify_app);
 									}
 								}
