@@ -14,7 +14,7 @@ use simple_mod_framework_types::{DeploySummary, Manifest, NonEmptyString, NonEmp
 use tryvial::try_fn;
 use zip::ZipArchive;
 
-use crate::biome::format_json;
+use crate::{RunCommandExt, biome::format_json};
 
 const TEMPLATE_REPO: &str = "https://github.com/hitman-rs/smf-mod";
 
@@ -109,80 +109,61 @@ pub async fn init_mod(mod_folder: &Path) -> Result<()> {
 			format_json(serde_json::to_string(&manifest)?)?
 		)?;
 
-		Command::new("git")
-			.arg("add")
-			.arg(".")
-			.current_dir(&mod_folder)
-			.status()?
-			.success()
-			.ok_or(anyhow!("Git add failed"))?;
+		Command::new("git").arg("add").arg(".").current_dir(&mod_folder).run()?;
 
 		Command::new("git")
 			.arg("commit")
 			.arg("-m")
 			.arg("chore: switch to mod template")
 			.current_dir(&mod_folder)
-			.status()?
-			.success()
-			.ok_or(anyhow!("Git commit failed"))?;
+			.run()?;
 
 		Command::new("git")
 			.arg("tag")
 			.arg(&manifest.version.to_string())
 			.current_dir(&mod_folder)
-			.status()?
-			.success()
-			.ok_or(anyhow!("Git tag failed"))?;
+			.run()?;
 	} else {
 		gix::init(mod_folder)?;
 
-		Command::new("git")
-			.arg("add")
-			.arg(".")
-			.current_dir(&mod_folder)
-			.status()?
-			.success()
-			.ok_or(anyhow!("Git add failed"))?;
+		Command::new("git").arg("add").arg(".").current_dir(&mod_folder).run()?;
 
 		Command::new("git")
 			.arg("commit")
 			.arg("-m")
 			.arg("chore: switch to mod template")
 			.current_dir(&mod_folder)
-			.status()?
-			.success()
-			.ok_or(anyhow!("Git commit failed"))?;
+			.run()?;
 
 		fs::write(
 			mod_folder.join("manifest.json"),
 			format_json(serde_json::to_string(&manifest)?)?
 		)?;
 
-		Command::new("git")
-			.arg("add")
-			.arg(".")
-			.current_dir(&mod_folder)
-			.status()?
-			.success()
-			.ok_or(anyhow!("Git add failed"))?;
+		Command::new("git").arg("add").arg(".").current_dir(&mod_folder).run()?;
 
 		Command::new("git")
 			.arg("commit")
 			.arg("-m")
 			.arg("chore: migrate existing manifest")
 			.current_dir(&mod_folder)
-			.status()?
-			.success()
-			.ok_or(anyhow!("Git commit failed"))?;
+			.run()?;
 
 		Command::new("git")
 			.arg("tag")
 			.arg(&manifest.version.to_string())
 			.current_dir(&mod_folder)
-			.status()?
-			.success()
-			.ok_or(anyhow!("Git tag failed"))?;
+			.run()?;
 	}
+}
+
+/// Authenticate a Git command with the given token, so that pushes and pulls work for private repositories.
+pub fn authed_git(token: &str) -> Command {
+	let mut command = Command::new("git");
+	command
+		.arg("-c")
+		.arg(format!("url.https://{token}@github.com/.insteadOf=https://github.com/"));
+	command
 }
 
 #[try_fn]
@@ -236,26 +217,16 @@ pub async fn update_template(mod_folder: &Path) -> Result<()> {
 		_ => Command::new(mod_folder.join(".github").join("setup"))
 	}
 	.current_dir(&mod_folder)
-	.status()?
-	.success()
-	.ok_or(anyhow!("Template setup failed"))?;
+	.run()?;
 
-	Command::new("git")
-		.arg("add")
-		.arg(".")
-		.current_dir(&mod_folder)
-		.status()?
-		.success()
-		.ok_or(anyhow!("Git add failed"))?;
+	Command::new("git").arg("add").arg(".").current_dir(&mod_folder).run()?;
 
 	Command::new("git")
 		.arg("commit")
 		.arg("-m")
 		.arg("chore: update template")
 		.current_dir(&mod_folder)
-		.status()?
-		.success()
-		.ok_or(anyhow!("Git commit failed"))?;
+		.run()?;
 }
 
 /// Upload the mod to GitHub, creating a new private repository based on the mod template.
@@ -291,20 +262,16 @@ pub async fn upload_to_github(token: &str, mod_folder: &Path) -> Result<()> {
 		.arg("origin")
 		.arg(repo.html_url.context("No HTML URL for created GitHub repo")?.as_str())
 		.current_dir(&mod_folder)
-		.status()?
-		.success()
-		.ok_or(anyhow!("Git remote failed"))?;
+		.run()?;
 
-	Command::new("git")
+	authed_git(token)
 		.arg("push")
 		.arg("-u")
 		.arg("origin")
 		.arg("main")
 		.arg("--force")
 		.current_dir(&mod_folder)
-		.status()?
-		.success()
-		.ok_or(anyhow!("Git push failed"))?;
+		.run()?;
 }
 
 /// Create a new private GitHub repository based on the mod template and clone it into the Mods folder.
@@ -339,7 +306,7 @@ pub async fn create_github_mod(
 		.send()
 		.await?;
 
-	Command::new("git")
+	authed_git(token)
 		.arg("clone")
 		.arg(repo.html_url.context("No HTML URL for created GitHub repo")?.as_str())
 		.arg(&mod_folder)

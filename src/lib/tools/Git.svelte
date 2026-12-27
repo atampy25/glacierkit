@@ -188,7 +188,7 @@
 									type: "git",
 									data: {
 										type: "commitAndSync",
-										data: pendingCommit
+										data: { message: `${pendingCommit.type}${pendingCommit.breaking ? "!" : ""}: ${pendingCommit.message}` }
 									}
 								}
 							})
@@ -211,7 +211,7 @@
 								type: "git",
 								data: {
 									type: "commit",
-									data: pendingCommit
+									data: { message: `${pendingCommit.type}${pendingCommit.breaking ? "!" : ""}: ${pendingCommit.message}` }
 								}
 							}
 						})

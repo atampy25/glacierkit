@@ -186,7 +186,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "app"
-version = "2.2.1"
+version = "2.2.2"
 dependencies = [
 	"Inflector",
 	"aho-corasick",
@@ -9241,9 +9241,9 @@ checksum = "dc375e1527247fe1a97d8b7156678dfe7c1af2fc075c9a4db3690ecd2a148068"
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.107"
+version = "1.0.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+checksum = "1963008aae6e8f70ab88410a96388f7c8b11b0e49e6bc8f346fbb2fb4f25985c"
 dependencies = ["unicode-ident"]
 
 [[package]]
@@ -10672,8 +10672,8 @@ dependencies = ["bstr", "unicode-segmentation"]
 
 [[package]]
 name = "simple-mod-framework"
-version = "3.0.8"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#77f48d76d1a82bdfe2c9afedd0b3d77211fe3e5d"
+version = "3.0.9"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#63abb82cd8b516e1defb024eee6ec485fcac44c5"
 dependencies = [
 	"aho-corasick",
 	"anyhow",
@@ -10759,7 +10759,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-core"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#77f48d76d1a82bdfe2c9afedd0b3d77211fe3e5d"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#63abb82cd8b516e1defb024eee6ec485fcac44c5"
 dependencies = [
 	"arc-trait",
 	"better-rune-derive",
@@ -10804,7 +10804,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-types"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#77f48d76d1a82bdfe2c9afedd0b3d77211fe3e5d"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#63abb82cd8b516e1defb024eee6ec485fcac44c5"
 dependencies = [
 	"better-rune-derive",
 	"color-eyre",

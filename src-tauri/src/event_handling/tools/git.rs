@@ -14,7 +14,7 @@ use tauri::{AppHandle, Manager};
 use tryvial::try_fn;
 
 use crate::{
-	Notification, NotificationKind, finish_task,
+	Notification, NotificationKind, RunCommandExt, finish_task,
 	game::GameFiles,
 	model::{
 		AppSettings, AppState, FileBrowserRequest, GitEvent, GitFileStatus, GitHistoryEntry, GitHubSettings,
@@ -237,18 +237,14 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 					.arg("add")
 					.arg(".")
 					.current_dir(&project.path)
-					.status()?
-					.success()
-					.ok_or(anyhow!("Git add failed"))?;
+					.run()?;
 
 				Command::new("git")
 					.arg("commit")
 					.arg("-m")
 					.arg(&message)
 					.current_dir(&project.path)
-					.status()?
-					.success()
-					.ok_or(anyhow!("Git commit failed"))?;
+					.run()?;
 
 				send_repository_info(app)?;
 			}
@@ -290,32 +286,28 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 
 				let task = start_task(app, "Syncing with remote repository")?;
 
-				Command::new("git")
-					.arg("fetch")
-					.current_dir(&project.path)
-					.status()?
-					.success()
-					.ok_or(anyhow!("Git fetch failed"))?;
+				let authed_git = || {
+					if let Some(token) = app_settings.settings().github.token.as_ref() {
+						crate::git::authed_git(token)
+					} else {
+						Command::new("git")
+					}
+				};
+
+				authed_git().arg("fetch").current_dir(&project.path).run()?;
 
 				if let Some(head_ref) = repo.head()?.try_into_referent()
 					&& let Some(Ok(_)) = head_ref.remote_tracking_ref_name(gix::remote::Direction::Fetch)
 				{
-					Command::new("git")
+					authed_git()
 						.arg("pull")
 						.arg("--rebase")
 						.arg("--autostash")
 						.current_dir(&project.path)
-						.status()?
-						.success()
-						.ok_or(anyhow!("Git pull failed"))?;
+						.run()?;
 				}
 
-				Command::new("git")
-					.arg("push")
-					.current_dir(&project.path)
-					.status()?
-					.success()
-					.ok_or(anyhow!("Git push failed"))?;
+				authed_git().arg("push").current_dir(&project.path).run()?;
 
 				finish_task(app, task)?;
 
@@ -363,45 +355,37 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 					.arg("add")
 					.arg(".")
 					.current_dir(&project.path)
-					.status()?
-					.success()
-					.ok_or(anyhow!("Git add failed"))?;
+					.run()?;
 
 				Command::new("git")
 					.arg("commit")
 					.arg("-m")
 					.arg(&message)
 					.current_dir(&project.path)
-					.status()?
-					.success()
-					.ok_or(anyhow!("Git commit failed"))?;
+					.run()?;
 
-				Command::new("git")
-					.arg("fetch")
-					.current_dir(&project.path)
-					.status()?
-					.success()
-					.ok_or(anyhow!("Git fetch failed"))?;
+				let authed_git = || {
+					if let Some(token) = app_settings.settings().github.token.as_ref() {
+						crate::git::authed_git(token)
+					} else {
+						Command::new("git")
+					}
+				};
+
+				authed_git().arg("fetch").current_dir(&project.path).run()?;
 
 				if let Some(head_ref) = repo.head()?.try_into_referent()
 					&& let Some(Ok(_)) = head_ref.remote_tracking_ref_name(gix::remote::Direction::Fetch)
 				{
-					Command::new("git")
+					authed_git()
 						.arg("pull")
 						.arg("--rebase")
 						.arg("--autostash")
 						.current_dir(&project.path)
-						.status()?
-						.success()
-						.ok_or(anyhow!("Git pull failed"))?;
+						.run()?;
 				}
 
-				Command::new("git")
-					.arg("push")
-					.current_dir(&project.path)
-					.status()?
-					.success()
-					.ok_or(anyhow!("Git push failed"))?;
+				authed_git().arg("push").current_dir(&project.path).run()?;
 
 				finish_task(app, task)?;
 
@@ -455,9 +439,7 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 						.arg("-m")
 						.arg(&branch)
 						.current_dir(&project.path)
-						.status()?
-						.success()
-						.ok_or(anyhow!("Git switch failed"))?;
+						.run()?;
 				} else {
 					Command::new("git")
 						.arg("switch")
@@ -465,9 +447,7 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 						.arg("-c")
 						.arg(&branch)
 						.current_dir(&project.path)
-						.status()?
-						.success()
-						.ok_or(anyhow!("Git switch failed"))?;
+						.run()?;
 				}
 
 				send_repository_info(app)?;
@@ -530,11 +510,18 @@ pub fn send_repository_info(app: &AppHandle) -> Result<()> {
 				_ => Command::new(project.path.join(".github").join("setup"))
 			}
 			.current_dir(&project.path)
-			.status()?
-			.success()
-			.ok_or(anyhow!("Template setup failed"))?;
+			.run()
+			.context("Template setup failed")?;
 			finish_task(app, task)?;
 		}
+
+		let authed_git = || {
+			if let Some(token) = app_settings.settings().github.token.as_ref() {
+				crate::git::authed_git(token)
+			} else {
+				Command::new("git")
+			}
+		};
 
 		if (!project.path.join(".git").join("FETCH_HEAD").exists()
 			|| project.path.join(".git").join("FETCH_HEAD").metadata()?.modified()?
@@ -545,12 +532,7 @@ pub fn send_repository_info(app: &AppHandle) -> Result<()> {
 			&& status.success()
 		{
 			let task = start_task(app, "Fetching remote repository")?;
-			Command::new("git")
-				.arg("fetch")
-				.current_dir(&project.path)
-				.status()?
-				.success()
-				.ok_or(anyhow!("Git fetch failed"))?;
+			authed_git().arg("fetch").current_dir(&project.path).run()?;
 
 			Command::new("git")
 				.arg("config")
@@ -558,9 +540,7 @@ pub fn send_repository_info(app: &AppHandle) -> Result<()> {
 				.arg("push.autoSetupRemote")
 				.arg("true")
 				.current_dir(&project.path)
-				.status()?
-				.success()
-				.ok_or(anyhow!("Git config failed"))?;
+				.run()?;
 
 			Command::new("git")
 				.arg("config")
@@ -568,9 +548,7 @@ pub fn send_repository_info(app: &AppHandle) -> Result<()> {
 				.arg("pull.rebase")
 				.arg("true")
 				.current_dir(&project.path)
-				.status()?
-				.success()
-				.ok_or(anyhow!("Git config failed"))?;
+				.run()?;
 
 			finish_task(app, task)?;
 		}

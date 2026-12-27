@@ -97,15 +97,20 @@ thread_local!(static LOG_DIR: Cell<PathBuf> = Cell::new(Default::default()));
 
 pub trait RunCommandExt {
 	/// Run the command, returning its stdout. If the command fails (status code non-zero), an error is returned with the stderr output.
-	#[allow(async_fn_in_trait)]
-	async fn run(self) -> Result<String>;
+	fn run(&mut self) -> Result<String>;
 }
 
-impl RunCommandExt for tauri_plugin_shell::process::Command {
+impl RunCommandExt for std::process::Command {
 	#[try_fn]
 	#[context("Couldn't run command")]
-	async fn run(self) -> Result<String> {
-		let output = self.output().await?;
+	fn run(&mut self) -> Result<String> {
+		#[cfg(windows)]
+		{
+			use std::os::windows::process::CommandExt;
+			self.creation_flags(0x08000000); // CREATE_NO_WINDOW
+		}
+
+		let output = self.output()?;
 
 		if output.status.success() {
 			String::from_utf8_lossy(&output.stdout).into()

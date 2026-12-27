@@ -43,37 +43,45 @@
 	primaryButtonIcon={LogoGithub}
 	secondaryButtonText="Cancel"
 	on:submit={async () => {
-		await open(githubLoginData.verification_uri)
+		void open(githubLoginData.verification_uri).catch((err) => {
+			console.error("Failed to open GitHub login page", err)
+		})
+
 		githubLoginStage = "waiting"
-		githubLoginInterval = setInterval(async () => {
-			const response = await (
-				await tauriFetch("https://github.com/login/oauth/access_token", {
-					method: "POST",
-					body: new URLSearchParams({
-						client_id: "Ov23liNkY9O32LDVwEvm",
-						device_code: githubLoginData.device_code,
-						grant_type: "urn:ietf:params:oauth:grant-type:device_code"
+		githubLoginInterval = setInterval(
+			async () => {
+				const response = await (
+					await tauriFetch("https://github.com/login/oauth/access_token", {
+						method: "POST",
+						body: new URLSearchParams({
+							client_id: "Ov23liNkY9O32LDVwEvm",
+							device_code: githubLoginData.device_code,
+							grant_type: "urn:ietf:params:oauth:grant-type:device_code"
+						})
 					})
-				})
-			).text()
+				).text()
 
-			const token = Object.fromEntries(new URLSearchParams(response)).access_token
-			if (token) {
-				clearInterval(githubLoginInterval)
-				githubLoginModalOpen = false
+				console.log("Got response from GitHub", response)
 
-				await event({
-					type: "tool",
-					data: {
-						type: "git",
+				const token = Object.fromEntries(new URLSearchParams(response)).access_token
+				if (token) {
+					clearInterval(githubLoginInterval)
+					githubLoginModalOpen = false
+
+					await event({
+						type: "tool",
 						data: {
-							type: "setGitHubToken",
-							data: { token }
+							type: "git",
+							data: {
+								type: "setGitHubToken",
+								data: { token }
+							}
 						}
-					}
-				})
-			}
-		}, githubLoginData.interval * 1000)
+					})
+				}
+			},
+			(githubLoginData.interval + 1) * 1000
+		)
 	}}
 	on:click:button--secondary={() => (githubLoginModalOpen = false)}
 >

@@ -718,7 +718,7 @@
 </Modal>
 
 <div
-	class="w-full h-full p-2 flex flex-col"
+	class="w-full h-full p-2 flex flex-col overflow-y-auto"
 	use:help={{
 		title: "Files",
 		description: "This panel shows your currently loaded project. You can click a file to open it in the editor, right-click it to see options or drag it around to move it."
