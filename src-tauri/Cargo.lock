@@ -186,7 +186,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "app"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
 	"Inflector",
 	"aho-corasick",
@@ -2544,9 +2544,9 @@ dependencies = ["semver", "serde", "toml"]
 
 [[package]]
 name = "cc"
-version = "1.15.0"
+version = "1.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
+checksum = "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4"
 dependencies = ["find-msvc-tools", "jobserver", "libc", "shlex"]
 
 [[package]]
@@ -3759,7 +3759,7 @@ name = "facet-reflect"
 version = "0.46.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "399876f2bded4a572385dc414336aad0002ce4b4154cd0d1cfe9d1881243c400"
-dependencies = ["facet-core", "facet-path", "hashbrown 0.17.2", "regex", "smallvec 2.0.0-rc.2"]
+dependencies = ["facet-core", "facet-path", "hashbrown 0.17.2", "regex", "smallvec 2.0.0"]
 
 [[package]]
 name = "facet-solver"
@@ -3790,9 +3790,9 @@ dependencies = ["autocfg", "defmt 0.3.101", "heapless 0.8.0", "serde"]
 
 [[package]]
 name = "faster-hex"
-version = "2.1.0"
+version = "2.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "52094542d09210d54b87d1a7a13996182c8170cd84e7baa56b332b7ca0d7a7de"
+checksum = "e98d526a729262d9977f396407aa76759e94033539dd66a4ca1a0add013f2b11"
 dependencies = ["defmt 0.3.101", "serde"]
 
 [[package]]
@@ -4788,7 +4788,7 @@ name = "gix-hash"
 version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2b6253d384423a2240f1098c2fefe11d44191c1668e94546f6f727f4afc6b8b3"
-dependencies = ["faster-hex 2.1.0", "gix-error 0.5.3", "gix-macros", "gix-utils 0.5.3", "sha1dc"]
+dependencies = ["faster-hex 2.2.0", "gix-error 0.5.3", "gix-macros", "gix-utils 0.5.3", "sha1dc"]
 
 [[package]]
 name = "gix-hashtable"
@@ -5133,7 +5133,7 @@ name = "gix-packetline"
 version = "0.24.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6e198121152a397ad1007e3334931b04b393fa17f6af34f17b33e376b15bf5ea"
-dependencies = ["bstr", "faster-hex 2.1.0", "gix-error 0.5.3", "gix-trace 0.3.2"]
+dependencies = ["bstr", "faster-hex 2.2.0", "gix-error 0.5.3", "gix-trace 0.3.2"]
 
 [[package]]
 name = "gix-parallel"
@@ -5839,7 +5839,7 @@ dependencies = [
 [[package]]
 name = "glacier-commons"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-commons#5f055be23fff05edd6f6f6eb0092ed3715111884"
+source = "git+https://github.com/atampy25/glacier-commons#5ba1bc1b409d30b292ef8d4afbb8613c9dfeaacd"
 dependencies = [
 	"arc-swap",
 	"better-rune-derive",
@@ -6932,9 +6932,9 @@ dependencies = ["compare"]
 
 [[package]]
 name = "inventory"
-version = "0.3.28"
+version = "0.3.29"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "64ad5fe91052651781b7204eb3fcdd0fe98b3b4142309d1490e84ca7876b9387"
+checksum = "788ca6fc4011e5807409aa60950a718845b4e834e6d6aa65163a23a576bc6a41"
 dependencies = ["rustversion"]
 
 [[package]]
@@ -7159,10 +7159,10 @@ dependencies = ["rayon"]
 
 [[package]]
 name = "js-sys"
-version = "0.3.107"
+version = "0.3.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8dc09d2154098bbf4ef54eab6b117a3c24cbbffe94046b16ee6d6d4510584d3a"
-dependencies = ["cfg-if", "futures-util", "wasm-bindgen"]
+checksum = "33915f1f0a132c7128a9498205a2a52446ad796544e3e3b95dda059c48b7a849"
+dependencies = ["cfg-if", "futures-util", "tokio", "wasm-bindgen"]
 
 [[package]]
 name = "json"
@@ -9324,9 +9324,9 @@ dependencies = ["idna", "psl-types"]
 
 [[package]]
 name = "pxfm"
-version = "0.2.3"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea015e6c901a4b227b5ac92585b059d1720fe90df351638af4557da4823a5aca"
+checksum = "26c301690eb006f320690710c034b16ae9951e083276b5c0adc6dce26be3d1ae"
 
 [[package]]
 name = "qoi"
@@ -10672,8 +10672,8 @@ dependencies = ["bstr", "unicode-segmentation"]
 
 [[package]]
 name = "simple-mod-framework"
-version = "3.0.7"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#dab7f6c8bcf2ab22c61b67e5f1d7ae0185943a40"
+version = "3.0.8"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#77f48d76d1a82bdfe2c9afedd0b3d77211fe3e5d"
 dependencies = [
 	"aho-corasick",
 	"anyhow",
@@ -10759,7 +10759,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-core"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#dab7f6c8bcf2ab22c61b67e5f1d7ae0185943a40"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#77f48d76d1a82bdfe2c9afedd0b3d77211fe3e5d"
 dependencies = [
 	"arc-trait",
 	"better-rune-derive",
@@ -10804,7 +10804,7 @@ dependencies = [
 [[package]]
 name = "simple-mod-framework-types"
 version = "0.0.0"
-source = "git+https://github.com/hitman-rs/simple-mod-framework#dab7f6c8bcf2ab22c61b67e5f1d7ae0185943a40"
+source = "git+https://github.com/hitman-rs/simple-mod-framework#77f48d76d1a82bdfe2c9afedd0b3d77211fe3e5d"
 dependencies = [
 	"better-rune-derive",
 	"color-eyre",
@@ -10910,9 +10910,9 @@ checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
 name = "smallvec"
-version = "2.0.0-rc.2"
+version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a784416d9915883ea3a13b38e8a049baa8cfc666ff1f20e46e3878cabccc74c"
+checksum = "67e30a71d94fb456138fe66a47afec4a944113e0ae911e6f58237c089ed39915"
 
 [[package]]
 name = "smithay-client-toolkit"
@@ -12493,37 +12493,37 @@ dependencies = ["wit-bindgen"]
 
 [[package]]
 name = "wasm-bindgen"
-version = "0.2.130"
+version = "0.2.131"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a0181c14ddd6c7b8b0b0132a5f1ea2f32be0d893cd3ea97b6e3b28886b8a3d1c"
+checksum = "18e5f814917065b8ddd19846d13f505774b4a5467eecb0bbe8d4b09212855868"
 dependencies = ["cfg-if", "rustversion", "serde", "wasm-bindgen-macro", "wasm-bindgen-shared"]
 
 [[package]]
 name = "wasm-bindgen-futures"
-version = "0.4.80"
+version = "0.4.81"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5e14e0327cb5368ad60ccb22d04a9827a693c95a926d8d125e9fa39e0baec501"
-dependencies = ["js-sys", "tokio", "wasm-bindgen"]
+checksum = "251b574f4957d9436b8af2536b4a26570593b4d752187881b07d9e231d5e608c"
+dependencies = ["js-sys", "wasm-bindgen"]
 
 [[package]]
 name = "wasm-bindgen-macro"
-version = "0.2.130"
+version = "0.2.131"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e931a02a39abdbf66966fc35902b5ed58344750a70885bed4ebb3d8eaf28ed9"
+checksum = "d872aa2e0562d356030319721e531a8ed7d9a5993665fdbec34164f39b91b1a8"
 dependencies = ["quote", "wasm-bindgen-macro-support"]
 
 [[package]]
 name = "wasm-bindgen-macro-support"
-version = "0.2.130"
+version = "0.2.131"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ca4b54280e455bd831e33a6b8e734baf432fe63fbc35c42ac14ce67a043a53a"
+checksum = "7ee02243e690d838d8614750216a99a50c90d06273916bfe0fc863c708b95fe1"
 dependencies = ["bumpalo", "proc-macro2", "quote", "syn 3.0.10", "wasm-bindgen-shared"]
 
 [[package]]
 name = "wasm-bindgen-shared"
-version = "0.2.130"
+version = "0.2.131"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
+checksum = "dade1fafdb9d96e4fe7a4797eab844745770c213fed7782d44f9315167bc87b4"
 dependencies = ["unicode-ident"]
 
 [[package]]
@@ -12618,9 +12618,9 @@ checksum = "323f4da9523e9a669e1eaf9c6e763892769b1d38c623913647bfdc1532fe4549"
 
 [[package]]
 name = "web-sys"
-version = "0.3.107"
+version = "0.3.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d7d179596ff5ec0f6de4db64d54011bde6289cc49603d3a6e4ce3f329207ab88"
+checksum = "9c9d4be7b2cd23cc3846041f92aad9858065ac34a8c384770c82e5f6a5a2f937"
 dependencies = ["js-sys", "wasm-bindgen"]
 
 [[package]]
