@@ -110,6 +110,8 @@ impl RunCommandExt for std::process::Command {
 			self.creation_flags(0x08000000); // CREATE_NO_WINDOW
 		}
 
+		self.env_remove("LD_LIBRARY_PATH");
+
 		let output = self.output()?;
 
 		if output.status.success() {
