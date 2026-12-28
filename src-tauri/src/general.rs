@@ -1381,7 +1381,7 @@ pub async fn initialise_app(app: &AppHandle) -> Result<()> {
 		send_request(app, Request::Global(GlobalRequest::NotifyLastPanic))?;
 	}
 
-	if let Ok(req) = reqwest::get("https://hitman-resources.netlify.app/glacierkit/dynamics.json").await {
+	if let Ok(req) = reqwest::get("https://hitman-resources.atampy25.workers.dev/glacierkit/dynamics.json").await {
 		send_request(
 			app,
 			Request::Global(GlobalRequest::InitialiseDynamics {
