@@ -8,7 +8,7 @@ on:
 jobs:
     create_release:
         name: Create release
-        runs-on: ubuntu-latest
+        runs-on: bp-ubuntu-latest-x64-4x
         # Note this. We are going to use that in further jobs.
         outputs:
             upload_url: ${{ steps.create_release.outputs.upload_url }}
@@ -34,7 +34,7 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - platform: "ubuntu-latest"
+                    - platform: "bp-ubuntu-latest-x64-4x"
                     - platform: "windows-latest"
         outputs:
             windows-signature: ${{steps.updateSignatureWindows.outputs.contents}}
@@ -60,7 +60,7 @@ jobs:
                   workspaces: "src-tauri -> target"
 
             - name: Install build dependencies (Ubuntu only)
-              if: matrix.platform == 'ubuntu-latest'
+              if: matrix.platform == 'bp-ubuntu-latest-x64-4x'
               run: |
                   sudo apt-get update
                   sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
@@ -97,7 +97,7 @@ jobs:
                       TAURI_SIGNING_PRIVATE_KEY_PASSWORD=${{ secrets.KEYPASS }}
 
             - name: Fix permissions (Linux)
-              if: matrix.platform == 'ubuntu-latest'
+              if: matrix.platform == 'bp-ubuntu-latest-x64-4x'
               run: |
                   mkdir -p src-tauri/target/release
                   chmod -R g+rX .
@@ -134,7 +134,7 @@ jobs:
                   path: "src-tauri/target/release/bundle/msi/GlacierKit_${{ github.ref_name }}_x64_en-US.msi.zip.sig"
 
             - name: Upload release (AppImage)
-              if: matrix.platform == 'ubuntu-latest'
+              if: matrix.platform == 'bp-ubuntu-latest-x64-4x'
               uses: actions/upload-release-asset@v1
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -145,7 +145,7 @@ jobs:
                   asset_content_type: application/octet-stream
 
             - name: Read update signature (Ubuntu)
-              if: matrix.platform == 'ubuntu-latest'
+              if: matrix.platform == 'bp-ubuntu-latest-x64-4x'
               id: updateSignatureLinux
               uses: andstor/file-reader-action@v1.0.0
               with:
@@ -154,7 +154,7 @@ jobs:
     post_release:
         name: Post release
         needs: build
-        runs-on: "ubuntu-latest"
+        runs-on: "bp-ubuntu-latest-x64-4x"
         steps:
             - name: Checkout code
               uses: actions/checkout@v4
