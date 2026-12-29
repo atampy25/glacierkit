@@ -1039,7 +1039,7 @@ pub async fn handle_tool_event(app: &AppHandle, event: ToolEvent) -> Result<()> 
 							)?;
 						}
 
-						"repository.json" => {
+						ext if ext.ends_with(".json") => {
 							fs::write(path, "{}")?;
 						}
 

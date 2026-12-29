@@ -105,7 +105,7 @@
 												function (a: any) {
 													tree.edit(a, undefined, async (node, status, _c) => {
 														// Can't create patch files
-														if (!status || !node.text || node.text.endsWith(".patch.json")) {
+														if (!status || !node.text || node.text.endsWith(".entity.patch.json")) {
 															tree.delete_node(id)
 															return
 														}
