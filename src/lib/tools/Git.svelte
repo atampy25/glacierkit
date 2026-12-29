@@ -110,7 +110,7 @@
 		{:else}
 			<div class="text-xs text-neutral-300 mb-2">Changed files</div>
 			<div class="flex flex-row flex-wrap gap-2">
-				{#each info.data.modifiedFiles as [path, status] (path)}
+				{#each info.data.modifiedFiles as [path, status]}
 					<Tag
 						size="xs"
 						type={(
@@ -291,7 +291,7 @@
 			<p class="text-sm text-neutral-300 mb-4">This branch has not been pushed to the cloud repository yet.</p>
 		{/if}
 		<div class="grid gap-4 items-center" style="grid-template-columns: min-content 1fr">
-			{#each info.data.history as commit, idx (commit.hash)}
+			{#each info.data.history as commit, idx}
 				{#if commit.tag}
 					<span class="pl-1 text-neutral-300 font-normal justify-self-end">v{commit.tag}</span>
 				{:else if idx === 0}
