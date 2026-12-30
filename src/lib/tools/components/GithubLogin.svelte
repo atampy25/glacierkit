@@ -25,7 +25,7 @@
 						method: "POST",
 						body: new URLSearchParams({
 							client_id: "Ov23liNkY9O32LDVwEvm",
-							scope: "repo"
+							scope: "repo workflow"
 						})
 					})
 				).text()

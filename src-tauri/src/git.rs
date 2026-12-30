@@ -85,6 +85,19 @@ pub async fn create_local_mod(
 	)?;
 
 	gix::init(mod_folder)?;
+
+	if mods_folder.join("..").join("config.json").exists() {
+		let mut config: simple_mod_framework_types::Config =
+			serde_json::from_slice(&fs::read(mods_folder.join("..").join("config.json"))?)?;
+
+		if !config.developer_mode {
+			config.developer_mode = true;
+			fs::write(
+				mods_folder.join("..").join("config.json"),
+				format_json(serde_json::to_string(&config)?)?
+			)?;
+		}
+	}
 }
 
 /// Migrate an existing mod to use the SMF mod template.
@@ -232,7 +245,7 @@ pub async fn update_template(mod_folder: &Path) -> Result<()> {
 /// Upload the mod to GitHub, creating a new private repository based on the mod template.
 #[try_fn]
 #[context("Couldn't upload mod to GitHub")]
-pub async fn upload_to_github(token: &str, mod_folder: &Path) -> Result<()> {
+pub async fn upload_to_github(token: &str, mod_folder: &Path) -> Result<String> {
 	if gix::open(&mod_folder).is_err() {
 		init_mod(mod_folder).await?;
 	}
@@ -246,7 +259,7 @@ pub async fn upload_to_github(token: &str, mod_folder: &Path) -> Result<()> {
 			expires_in: None,
 			refresh_token: None,
 			refresh_token_expires_in: None,
-			scope: vec!["repo".into()]
+			scope: vec!["repo".into(), "workflow".into()]
 		})
 		.build()?
 		.repos("hitman-rs", "smf-mod")
@@ -272,6 +285,8 @@ pub async fn upload_to_github(token: &str, mod_folder: &Path) -> Result<()> {
 		.arg("--force")
 		.current_dir(&mod_folder)
 		.run()?;
+
+	repo.full_name.unwrap_or(repo.name)
 }
 
 /// Create a new private GitHub repository based on the mod template and clone it into the Mods folder.
@@ -297,7 +312,7 @@ pub async fn create_github_mod(
 			expires_in: None,
 			refresh_token: None,
 			refresh_token_expires_in: None,
-			scope: vec!["repo".into()]
+			scope: vec!["repo".into(), "workflow".into()]
 		})
 		.build()?
 		.repos("hitman-rs", "smf-mod")
@@ -331,4 +346,17 @@ pub async fn create_github_mod(
 		mod_folder.join("manifest.json"),
 		format_json(serde_json::to_string(&manifest)?)?
 	)?;
+
+	if mods_folder.join("..").join("config.json").exists() {
+		let mut config: simple_mod_framework_types::Config =
+			serde_json::from_slice(&fs::read(mods_folder.join("..").join("config.json"))?)?;
+
+		if !config.developer_mode {
+			config.developer_mode = true;
+			fs::write(
+				mods_folder.join("..").join("config.json"),
+				format_json(serde_json::to_string(&config)?)?
+			)?;
+		}
+	}
 }

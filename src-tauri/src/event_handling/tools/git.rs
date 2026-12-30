@@ -76,6 +76,17 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 				}))
 			)?;
 
+			if token.is_some() {
+				send_notification(
+					app,
+					Notification {
+						kind: NotificationKind::Success,
+						title: "Logged in with GitHub".into(),
+						subtitle: "You can now use GlacierKit's GitHub integration.".into()
+					}
+				)?;
+			}
+
 			app_settings.set_github(GitHubSettings { token })?;
 		}
 
@@ -114,6 +125,15 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 				let task = start_task(app, "Initialising Git for mod")?;
 				crate::git::init_mod(&project.path).await?;
 				finish_task(app, task)?;
+
+				send_notification(
+					app,
+					Notification {
+						kind: NotificationKind::Success,
+						title: "Git initialised".into(),
+						subtitle: "Your mod has been successfully set up with Git.".into()
+					}
+				)?;
 
 				send_repository_info(app)?;
 			}
@@ -154,8 +174,17 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 				}
 
 				let task = start_task(app, "Uploading mod to GitHub")?;
-				crate::git::upload_to_github(token, &project.path).await?;
+				let created = crate::git::upload_to_github(token, &project.path).await?;
 				finish_task(app, task)?;
+
+				send_notification(
+					app,
+					Notification {
+						kind: NotificationKind::Success,
+						title: "Mod uploaded to GitHub".into(),
+						subtitle: format!("Your mod has been successfully uploaded to GitHub as {created}!")
+					}
+				)?;
 
 				send_repository_info(app)?;
 			}
@@ -196,6 +225,16 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 				let task = start_task(app, "Updating mod template")?;
 				crate::git::update_template(&project.path).await?;
 				finish_task(app, task)?;
+
+				send_notification(
+					app,
+					Notification {
+						kind: NotificationKind::Success,
+						title: "Mod template updated".into(),
+						subtitle: "Your mod has been successfully updated to the latest version of the template."
+							.into()
+					}
+				)?;
 
 				send_repository_info(app)?;
 			}
@@ -457,8 +496,21 @@ pub async fn handle(app: &AppHandle, event: GitEvent) -> Result<()> {
 }
 
 #[try_fn]
-#[context("Couldn't get Git repository information")]
 pub fn send_repository_info(app: &AppHandle) -> Result<()> {
+	if let Err(e) = send_repository_info_inner(app) {
+		send_notification(
+			app,
+			Notification {
+				kind: NotificationKind::Error,
+				title: "Couldn't get repository information".into(),
+				subtitle: format!("{e:?}")
+			}
+		)?;
+	}
+}
+
+#[try_fn]
+pub fn send_repository_info_inner(app: &AppHandle) -> Result<()> {
 	let app_settings = app.state::<AppSettings>();
 	let app_state = app.state::<AppState>();
 
@@ -523,6 +575,8 @@ pub fn send_repository_info(app: &AppHandle) -> Result<()> {
 			}
 		};
 
+		let any_remote = !repo.remote_names().is_empty();
+
 		if (!project.path.join(".git").join("FETCH_HEAD").exists()
 			|| project.path.join(".git").join("FETCH_HEAD").metadata()?.modified()?
 				< SystemTime::now()
@@ -532,7 +586,10 @@ pub fn send_repository_info(app: &AppHandle) -> Result<()> {
 			&& status.success()
 		{
 			let task = start_task(app, "Fetching remote repository")?;
-			authed_git().arg("fetch").current_dir(&project.path).run()?;
+
+			if any_remote {
+				authed_git().arg("fetch").current_dir(&project.path).run()?;
+			}
 
 			Command::new("git")
 				.arg("config")
@@ -552,8 +609,6 @@ pub fn send_repository_info(app: &AppHandle) -> Result<()> {
 
 			finish_task(app, task)?;
 		}
-
-		let any_remote = !repo.remote_names().is_empty();
 
 		let remote_is_github = if let Some(remote_name) = repo.remote_names().first()
 			&& let Ok(remote) = repo.find_remote(remote_name)

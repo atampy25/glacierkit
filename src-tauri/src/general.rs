@@ -33,9 +33,9 @@ use crate::{
 	game::{DynGameFiles, GameFiles, VanillaGame, custom_game_install},
 	model::{
 		AppSettings, AppState, ContentSearchRequest, EditorData, EditorRequest, EditorRequestData, EditorState,
-		EditorType, FileBrowserRequest, GameBrowserRequest, GlobalRequest, Hash, JsonPatchType, Request,
-		ResourceOverviewData, ResourceOverviewRequest, SearchQuery, SettingsRequest, TabRequest, TabRequestData,
-		TextFileType, ToolRequest
+		EditorType, FileBrowserRequest, GameBrowserRequest, GitHubSettings, GlobalRequest, Hash, JsonPatchType,
+		Request, ResourceOverviewData, ResourceOverviewRequest, SearchQuery, SettingsRequest, TabRequest,
+		TabRequestData, TextFileType, ToolRequest
 	},
 	ores_repo::{RepositoryItem, UnlockableItem},
 	send_notification, send_request, start_task
@@ -1347,6 +1347,41 @@ pub async fn initialise_app(app: &AppHandle) -> Result<()> {
 
 	load_game_files(app).await?;
 	res.await??;
+
+	let token_invalid = if let Some(token) = &app_settings.settings().github.token
+		&& let Ok(res) = octocrab::OctocrabBuilder::new()
+			.oauth(octocrab::auth::OAuth {
+				access_token: token.to_owned().into(),
+				token_type: "bearer".into(),
+				expires_in: None,
+				refresh_token: None,
+				refresh_token_expires_in: None,
+				scope: vec!["repo".into(), "workflow".into()]
+			})
+			.build()?
+			._get("/user")
+			.await
+	{
+		let scopes: Vec<String> = res
+			.headers()
+			.get("x-oauth-scopes")
+			.and_then(|val| val.to_str().ok())
+			.map(|s| {
+				s.split(',')
+					.map(|scope| scope.trim().to_string())
+					.filter(|scope| !scope.is_empty())
+					.collect()
+			})
+			.unwrap_or_default();
+
+		!["repo", "workflow"].iter().all(|x| scopes.iter().any(|y| y == x))
+	} else {
+		false
+	};
+
+	if token_invalid {
+		app_settings.set_github(GitHubSettings { token: None })?;
+	}
 
 	let selected_install_info = app_state
 		.game

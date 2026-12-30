@@ -617,7 +617,10 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 
 				app_state.project.store(Some(project.clone()));
 
-				send_repository_info(&app)?;
+				async_runtime::spawn_blocking({
+					let app = app.clone();
+					move || send_repository_info(&app).unwrap()
+				});
 
 				send_request(
 					&app,
@@ -770,7 +773,10 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 											if let Some(project) =
 												notify_app.state::<AppState>().project.load().as_ref()
 											{
-												send_repository_info(&notify_app)?;
+												async_runtime::spawn_blocking({
+													let notify_app = notify_app.clone();
+													move || send_repository_info(&notify_app).unwrap()
+												});
 												project.background_deploy(&notify_app);
 											}
 
@@ -1016,7 +1022,10 @@ async fn handle_event_logic(app: AppHandle, event: Event) -> Result<()> {
 									if needs_redeploy
 										&& let Some(project) = notify_app.state::<AppState>().project.load().as_ref()
 									{
-										send_repository_info(&notify_app)?;
+										async_runtime::spawn_blocking({
+											let notify_app = notify_app.clone();
+											move || send_repository_info(&notify_app).unwrap()
+										});
 										project.background_deploy(&notify_app);
 									}
 								}
