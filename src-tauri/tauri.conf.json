@@ -35,7 +35,7 @@
 	},
 	"productName": "GlacierKit",
 	"mainBinaryName": "GlacierKit",
-	"version": "2.2.11",
+	"version": "2.2.12",
 	"identifier": "app.glacierkit",
 	"plugins": {
 		"updater": {

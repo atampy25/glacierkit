@@ -1,15 +1,15 @@
 {
-	"version": "2.2.11",
-	"notes": "Increase runner size",
+	"version": "2.2.12",
+	"notes": "Various fixes",
 	"pub_date": "2026-12-27T01:14:59Z",
 	"platforms": {
 		"windows-x86_64": {
-			"signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSY2FyaGZVenFQS1lwckJjUmVwdkQzdHJGUzkwV1liaGtuWUZiVGZxUEVocGlCdGZxbEJnRmhnRisrOUNiaFdpaEZtZmpOQzBUVUhYTWdRR3dxRXdSU0taRFVyMUNvcUFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjI2NDQ0CWZpbGU6R2xhY2llcktpdF8yLjIuMTFfeDY0X2VuLVVTLm1zaS56aXAJdmVyc2lvbjoyLjIuMTEKZzZvUWVkVHhEZmhMV3NveEluOTR2VlVTSjJ4aHhvOHJQMWdPbEhWL2FYYm0xZ2kyMHFFdWVmYlI2UCt3VTNwdUVHYzZXbGdUS2ZRK0lFMm9UMi81RHc9PQo=",
-			"url": "https://github.com/atampy25/glacierkit/releases/download/2.2.11/GlacierKit_2.2.11_x64_en-US.msi.zip"
+			"signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSY2FyaGZVenFQS2VRZHVrZkFMOEZ1ejFIejlRUnlSbUhkOTMwTUtqOTZzdldveGk5YytON1FNL2VHUXpwVXN6cXg5dk9NZ2cvL1pnSjNJci9VL3FQUitDMU5CVGpRbXdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Njc1NTcwCWZpbGU6R2xhY2llcktpdF8yLjIuMTJfeDY0X2VuLVVTLm1zaS56aXAJdmVyc2lvbjoyLjIuMTIKNjYwdlNSZmhHTjRZMFRYRTNuOGFJZmV0QVN0Nnl0MStyeTNOOWpnRk5tdTJCLzlzMUJLNzFRK01CTHNKL29lVGNuL2RTYnVORG1uU0N6ZWlLMGdKQlE9PQo=",
+			"url": "https://github.com/atampy25/glacierkit/releases/download/2.2.12/GlacierKit_2.2.12_x64_en-US.msi.zip"
 		},
 		"linux-x86_64": {
-			"signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSY2FyaGZVenFQS2Jma1RhY1F3RWp5SzlCcXVDbFdEREpINVo3VFFNOTd3RUxjVXN6bmxrOTY3eXBGa2Exc2M5YWlVTVVPdWhXN2R2LzRrdjlUazFDVmtBdzE4bUh0REE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjIxMDc1CWZpbGU6R2xhY2llcktpdF8yLjIuMTFfYW1kNjQuQXBwSW1hZ2UudGFyLmd6CXZlcnNpb246Mi4yLjExCjF3U0trOEU2SXlTaytkcy9TeitLbEl1T2EvZVpHcHpaU1JiMWJyWWJCb2Y1MVBtYkpmMnQ5WExOWGh0T0F3UWZpaUV4V3hTaTlVaVFEUGMrL2ZVNUR3PT0K",
-			"url": "https://github.com/atampy25/glacierkit/releases/download/2.2.11/GlacierKit_2.2.11_amd64.AppImage.tar.gz"
+			"signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSY2FyaGZVenFQS1FiL20zYm1rTDNsdFZoaHA1emhIRG1BWk9Qd0hqdUhTeVE0aUJoRVVDNkMrTjFYZG4va25HOXR4UUlUSUZqckwvcFJZQ3pzeGtmSUpJaUtzWXp5dFE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjcwNTY4CWZpbGU6R2xhY2llcktpdF8yLjIuMTJfYW1kNjQuQXBwSW1hZ2UudGFyLmd6CXZlcnNpb246Mi4yLjEyCkc1b0FyaVc2b1dVbHJFOGFmZEg0UXFZVFUyaVI5eHBxNndvRmd6ZEEzWHdXN2l1Q1Z5SVFsa3JwTzloQWttaXpycUVpTjlNc0lnMUdqSGxhaXNBS0FRPT0K",
+			"url": "https://github.com/atampy25/glacierkit/releases/download/2.2.12/GlacierKit_2.2.12_amd64.AppImage.tar.gz"
 		}
 	}
 }
