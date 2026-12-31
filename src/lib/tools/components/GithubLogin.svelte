@@ -47,41 +47,43 @@
 			console.error("Failed to open GitHub login page", err)
 		})
 
-		githubLoginStage = "waiting"
-		githubLoginInterval = setInterval(
-			async () => {
-				const response = await (
-					await tauriFetch("https://github.com/login/oauth/access_token", {
-						method: "POST",
-						body: new URLSearchParams({
-							client_id: "Ov23liNkY9O32LDVwEvm",
-							device_code: githubLoginData.device_code,
-							grant_type: "urn:ietf:params:oauth:grant-type:device_code"
+		if (githubLoginStage === "initial") {
+			githubLoginStage = "waiting"
+			githubLoginInterval = setInterval(
+				async () => {
+					const response = await (
+						await tauriFetch("https://github.com/login/oauth/access_token", {
+							method: "POST",
+							body: new URLSearchParams({
+								client_id: "Ov23liNkY9O32LDVwEvm",
+								device_code: githubLoginData.device_code,
+								grant_type: "urn:ietf:params:oauth:grant-type:device_code"
+							})
 						})
-					})
-				).text()
+					).text()
 
-				console.log("Got response from GitHub", response)
+					console.log("Got response from GitHub", response)
 
-				const token = Object.fromEntries(new URLSearchParams(response)).access_token
-				if (token) {
-					clearInterval(githubLoginInterval)
-					githubLoginModalOpen = false
+					const token = Object.fromEntries(new URLSearchParams(response)).access_token
+					if (token) {
+						clearInterval(githubLoginInterval)
+						githubLoginModalOpen = false
 
-					await event({
-						type: "tool",
-						data: {
-							type: "git",
+						await event({
+							type: "tool",
 							data: {
-								type: "setGitHubToken",
-								data: { token }
+								type: "git",
+								data: {
+									type: "setGitHubToken",
+									data: { token }
+								}
 							}
-						}
-					})
-				}
-			},
-			(githubLoginData.interval + 1) * 1000
-		)
+						})
+					}
+				},
+				(githubLoginData.interval + 1) * 1000
+			)
+		}
 	}}
 	on:click:button--secondary={() => (githubLoginModalOpen = false)}
 >

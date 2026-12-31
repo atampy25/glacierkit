@@ -279,7 +279,7 @@
 						...Object.fromEntries(
 							(fileActions[Object.fromEntries(Object.entries(pathToID).map(([a, b]) => [b, a]))[rightClickedNode.id]] || []).map(([label, icon, action]) => {
 								return [
-									action,
+									label,
 									{
 										separator_before: false,
 										separator_after: false,
